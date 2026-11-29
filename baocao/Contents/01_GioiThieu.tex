@@ -1,13 +1,21 @@
-\section{GIỚI THIỆU ĐỀ TÀI}
+\section{MỞ ĐẦU}
 \label{sec:gioithieu}
 
-\subsection{Bối cảnh và động lực}
+\subsection{Đặt vấn đề}
 
 Giá nhà ở tại Hà Nội và TP.HCM chênh lệch rất lớn giữa các khu vực và giữa các căn có đặc điểm khác nhau. Người mua, người bán và môi giới thường định giá dựa trên kinh nghiệm và so sánh với vài căn tương tự, nên kết quả phụ thuộc nhiều vào người định giá. Các trang rao vặt bất động sản chứa hàng nghìn tin rao có giá và đặc điểm căn nhà, là nguồn dữ liệu để học quy luật giá một cách có hệ thống.
 
 Lý thuyết định giá hedonic \cite{rosen1974} xem giá của một tài sản là tổng giá trị ngầm định của các thuộc tính cấu thành nó: quy mô (diện tích, số tầng), khả năng tiếp cận (độ rộng đường, nhà mặt tiền hay trong hẻm), vị trí (khoảng cách tới trung tâm, tiện ích xung quanh) và tiện nghi trong nhà. Bài toán đặt ra là ước lượng hàm giá này từ dữ liệu và kiểm tra thuộc tính nào thực sự quyết định giá.
 
 Dữ liệu thu thập tự động từ web có nhiều lỗi: số ghi bằng chữ (\code{5ty2}, \code{3 tỷ 400 triệu}), sai đơn vị, lỗi mã hóa ký tự, tin trùng và tin đăng lại. Vì vậy phần lớn công sức của đề tài nằm ở khâu làm sạch và tiền xử lý trước khi mô hình hóa.
+
+\subsection{Tổng quan tài liệu}
+
+Mô hình hedonic của Rosen \cite{rosen1974} là nền tảng lý thuyết của phần lớn nghiên cứu định giá bất động sản. Tổng hợp của Sirmans và cộng sự \cite{sirmans2005} trên hơn 125 nghiên cứu hedonic cho thấy các thuộc tính xuất hiện thường xuyên và có ý nghĩa nhất là diện tích, số phòng, tuổi nhà và vị trí; ảnh hưởng của từng thuộc tính thay đổi đáng kể giữa các thị trường. Các nghiên cứu này chủ yếu dùng hồi quy tuyến tính trên $\log$ giá, có ưu điểm dễ diễn giải nhưng khó biểu diễn quan hệ phi tuyến.
+
+Hướng tiếp cận học máy được áp dụng rộng rãi trong khoảng mười năm gần đây. Limsombunchai \cite{limsombunchai2004} so sánh mô hình hedonic với mạng nơ-ron và cho thấy mạng nơ-ron dự báo tốt hơn trên dữ liệu nhà ở New Zealand. Park và Bae \cite{park2015} dùng cây quyết định, Naive Bayes và AdaBoost để dự báo xu hướng giá nhà tại Fairfax County (Mỹ). Ho và cộng sự \cite{ho2021} so sánh SVM, Random Forest và Gradient Boosting trên khoảng 40.000 giao dịch tại Hồng Kông, kết luận các mô hình ensemble cây cho sai số thấp nhất. Truong và cộng sự \cite{truong2020} áp dụng Random Forest, XGBoost, LightGBM và Stacking trên dữ liệu Bắc Kinh, cho thấy Stacking đạt độ chính xác cao nhất nhưng đòi hỏi tính toán nhiều hơn. Tập dữ liệu Ames \cite{decock2011} trở thành chuẩn so sánh phổ biến cho bài toán này.
+
+Tại Việt Nam, dữ liệu công khai còn ít và chủ yếu thu thập từ các trang rao vặt, chất lượng không đồng đều. Nhóm tác giả của tập dữ liệu gốc \cite{andrewbui} thu thập tin rao từ alonhadat.com.vn và xây dựng mô hình hồi quy cơ bản. Từ các nghiên cứu trên, đề tài kế thừa ba điểm: dùng khung hedonic để chọn và diễn giải thuộc tính; so sánh mô hình tuyến tính với mô hình ensemble cây và Stacking; và bổ sung phần còn ít được chú ý trong các nghiên cứu dùng dữ liệu tin rao là quy trình làm sạch có kiểm soát, giải thích mô hình bằng SHAP và khoảng dự báo có độ phủ được kiểm chứng.
 
 \subsection{Mục tiêu đề tài}
 
@@ -19,7 +27,10 @@ Dữ liệu thu thập tự động từ web có nhiều lỗi: số ghi bằng 
 	\item Lưu mô hình học được (\code{learnt.pkl}) và xây dựng ứng dụng định giá trả về giá dự báo kèm khoảng 95\%.
 \end{itemize}
 
-\subsection{Dữ liệu và phạm vi}
+\subsection{Đối tượng và phạm vi nghiên cứu}
+
+\textbf{Đối tượng nghiên cứu} là giá rao bán nhà ở riêng lẻ (nhà mặt tiền và nhà trong hẻm) tại Hà Nội và TP.HCM, cùng các yếu tố ảnh hưởng đến giá: đặc điểm căn nhà, khả năng tiếp cận và vị trí.
+
 
 Tập dữ liệu \code{data/raw/vietnam_housing_dirty.csv} gồm 3.510 dòng (3.500 tin rao và các dòng không hợp lệ) với 21 thuộc tính, bao gồm nhà ở tại Hà Nội và TP.HCM. Biến mục tiêu là giá rao bán \code{price_billion_vnd} (tỷ VNĐ). Chi tiết nguồn và các trường được trình bày ở mục~\ref{sec:nguondulieu}.
 
@@ -60,12 +71,12 @@ Phạm vi đề tài:
 		\toprule
 		\textbf{Giai đoạn} & \textbf{Nội dung} & \textbf{Chương} \\
 		\midrule
-		1. Lựa chọn dữ liệu & Nạp dữ liệu tin rao thô, mô tả thuộc tính & 2 \\
-		2. Tiền xử lý & Làm sạch 36 loại lỗi, loại trùng lặp, phân tích mất cân bằng, loại ngoại lai & 2, 3 \\
+		1. Lựa chọn dữ liệu & Nạp dữ liệu tin rao thô, mô tả thuộc tính & 3 \\
+		2. Tiền xử lý & Làm sạch 36 loại lỗi, loại trùng lặp, phân tích mất cân bằng, loại ngoại lai & 3 \\
 		3. Biến đổi & Log1p/Box-Cox, tọa độ, khoảng cách tới trung tâm, tiện ích xung quanh, trích chọn thuộc tính & 3, 4 \\
 		4. Khai phá dữ liệu & Ridge, Lasso, ElasticNet, Gradient Boosting, LightGBM, Stacking; grid search CV & 4 \\
-		5. Diễn giải, đánh giá & RMSE, MAE, $R^2$, MAPE; sai số theo nhóm; SHAP; khoảng dự báo 95\% & 5 \\
-		Ứng dụng tri thức & Ứng dụng Streamlit, web Django và API định giá & 6 \\
+		5. Diễn giải, đánh giá & RMSE, MAE, $R^2$, MAPE; sai số theo nhóm; SHAP; khoảng dự báo 95\% & 4 \\
+		Ứng dụng tri thức & Ứng dụng Streamlit, web Django và API định giá & 4 \\
 		\bottomrule
 	\end{tabularx}
 \end{table}
@@ -80,13 +91,13 @@ Phạm vi đề tài:
 		\toprule
 		\textbf{Họ và tên} & \textbf{MSSV} & \textbf{Công việc} & \textbf{Mức đóng góp} \\
 		\midrule
-		Nguyễn Hoàng Vinh & 2233140 & Tìm và đánh giá nguồn dữ liệu; xây dựng mô hình Stacking; xây dựng ứng dụng Streamlit, web Django và API; triển khai; viết chương 1 và chương 6 & 100\% \\
+		Nguyễn Hoàng Vinh & 2233140 & Tìm và đánh giá nguồn dữ liệu; xây dựng mô hình Stacking; xây dựng ứng dụng Streamlit, web Django và API; triển khai; viết chương 1 và mục 4.3 & 100\% \\
 		\midrule
-		Phạm Minh Phúc & 2212645 & Phân tích khám phá dữ liệu, mất cân bằng và phân phối giá; trích chọn thuộc tính; dò tham số bằng grid search; viết chương 2 và chương 4 & 100\% \\
+		Phạm Minh Phúc & 2212645 & Phân tích khám phá dữ liệu, mất cân bằng và phân phối giá; trích chọn thuộc tính; dò tham số bằng grid search; viết chương 2 và mục 3.1 & 100\% \\
 		\midrule
-		Nguyễn Phan Thanh Thiên & 2313220 & Làm sạch và tiền xử lý dữ liệu; thu thập tọa độ và tiện ích xung quanh từ OpenStreetMap; phát hiện ngoại lai; viết chương 3 & 100\% \\
+		Nguyễn Phan Thanh Thiên & 2313220 & Làm sạch và tiền xử lý dữ liệu; thu thập tọa độ và tiện ích xung quanh từ OpenStreetMap; phát hiện ngoại lai; viết mục 3.2 & 100\% \\
 		\midrule
-		Trần Thế Đại Phát & 2212537 & Đánh giá mô hình, phân tích sai số và SHAP; xây dựng khoảng dự báo 95\%; kiểm thử ứng dụng; viết chương 5 và chương 7 & 100\% \\
+		Trần Thế Đại Phát & 2212537 & Đánh giá mô hình, phân tích sai số và SHAP; xây dựng khoảng dự báo 95\%; kiểm thử ứng dụng; viết mục 4.1, 4.2 và chương 5 & 100\% \\
 		\bottomrule
 	\end{tabularx}
 \end{table}

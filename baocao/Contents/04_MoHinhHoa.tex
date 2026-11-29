@@ -1,7 +1,7 @@
-\section{MÔ HÌNH HÓA VÀ TINH CHỈNH SIÊU THAM SỐ}
+\subsection{Mô hình hóa và tinh chỉnh siêu tham số}
 \label{sec:mohinh}
 
-\subsection{Thiết lập thực nghiệm và chỉ số đánh giá}
+\subsubsection{Thiết lập thực nghiệm và chỉ số đánh giá}
 \label{sec:setup}
 
 \begin{itemize}
@@ -21,7 +21,7 @@ Bốn chỉ số đánh giá, tính trên đơn vị gốc với $y_i$ là giá 
 \end{align}
 RMSE phạt nặng sai số lớn, MAE là sai số tuyệt đối trung bình, $R^2$ là tỷ lệ biến thiên của giá được mô hình giải thích, MAPE là sai số tương đối.
 
-\subsection{Kiểm chứng biến đổi biến mục tiêu}
+\subsubsection{Kiểm chứng biến đổi biến mục tiêu}
 \label{sec:target_check}
 
 Ridge và LightGBM (tham số mặc định) được huấn luyện với từng cách biến đổi và so sánh bằng cross-validation (Bảng~\ref{tab:target_check}).
@@ -47,7 +47,7 @@ Box-Cox cho phân phối gần chuẩn nhất nhưng với Ridge lại có sai s
 
 \textbf{Kết luận:} chọn Log1p cho mọi mô hình (CV RMSE trung bình của hai mô hình 3,518 so với 4,286 của Box-Cox). Tiêu chí ``phân phối gần chuẩn nhất'' chưa đủ; lựa chọn cuối cùng dựa trên sai số dự báo trên đơn vị gốc.
 
-\subsection{Trích chọn thuộc tính}
+\subsubsection{Trích chọn thuộc tính}
 \label{sec:featsel}
 
 Hai phương pháp bổ sung cho nhau được dùng:
@@ -98,19 +98,8 @@ Bỏ các thuộc tính yếu giúp LightGBM giảm CV RMSE (3,381 $\rightarrow$
 
 Thêm năm thuộc tính tiện ích xung quanh gần như không đổi sai số (chênh lệch nhỏ hơn nhiều so với độ lệch chuẩn giữa các fold), vì tiện ích tính ở cấp quận và trùng thông tin với khoảng cách tới trung tâm. Các thuộc tính này vẫn được giữ vì đề tài yêu cầu, có ý nghĩa diễn giải rõ và không làm mô hình kém đi.
 
-\subsection{Mô hình tuyến tính có chính quy hóa}
+\subsubsection{Mô hình tuyến tính có chính quy hóa}
 
-\subsubsection{Nguyên lý}
-
-Hồi quy tuyến tính tìm vector hệ số $\beta$ cực tiểu tổng bình phương sai số $\lVert y - X\beta \rVert_2^2$. Khi các thuộc tính tương quan, hệ số dễ dao động mạnh; chính quy hóa thêm thành phần phạt vào hàm mục tiêu:
-\begin{align}
-	\text{Ridge \cite{hoerl1970}:}\quad & \min_\beta \lVert y - X\beta \rVert_2^2 + \alpha \lVert \beta \rVert_2^2 \\
-	\text{Lasso \cite{tibshirani1996}:}\quad & \min_\beta \tfrac{1}{2n}\lVert y - X\beta \rVert_2^2 + \alpha \lVert \beta \rVert_1 \\
-	\text{ElasticNet \cite{zou2005}:}\quad & \min_\beta \tfrac{1}{2n}\lVert y - X\beta \rVert_2^2 + \alpha\rho \lVert \beta \rVert_1 + \tfrac{\alpha(1-\rho)}{2}\lVert \beta \rVert_2^2
-\end{align}
-Ridge co hệ số về gần 0, Lasso đưa một số hệ số về đúng 0 (chọn thuộc tính), ElasticNet kết hợp hai loại phạt với tỷ lệ $\rho$ (\code{l1_ratio}). Linear Regression không có tham số, dùng làm mô hình cơ sở.
-
-\subsubsection{Dò tham số}
 
 \begin{figure}[htbp]
 	\centering
@@ -121,17 +110,8 @@ Ridge co hệ số về gần 0, Lasso đưa một số hệ số về đúng 0 
 
 Khi \code{alpha} quá nhỏ, Ridge gần với Linear Regression và sai số kiểm định cao hơn; khi \code{alpha} quá lớn, mô hình bị phạt quá mức (underfitting), sai số trên cả tập huấn luyện và tập kiểm định cùng tăng (Hình~\ref{fig:ridge_alpha}). Giá trị tốt nhất là $\alpha = 30$.
 
-\subsection{Mô hình boosting cây quyết định}
+\subsubsection{Mô hình boosting cây quyết định}
 
-\subsubsection{Nguyên lý}
-
-Gradient Boosting \cite{friedman2001} xây dựng tuần tự $M$ cây hồi quy nhỏ; cây thứ $m$ học phần dư (gradient âm của hàm mất mát) của tổ hợp các cây trước:
-\begin{equation}
-	F_m(x) = F_{m-1}(x) + \eta\, h_m(x),
-\end{equation}
-với $\eta$ là tốc độ học. Tham số \code{subsample} $< 1$ cho mỗi cây học trên một phần mẫu, giảm quá khớp. LightGBM \cite{ke2017} là một cài đặt boosting dựa trên histogram, phát triển cây theo lá (leaf-wise) với giới hạn \code{num_leaves}, nhanh hơn trên dữ liệu lớn. Mô hình cây học được quan hệ phi tuyến và tương tác giữa thuộc tính (ví dụ ảnh hưởng của diện tích phụ thuộc loại nhà) mà không cần tạo đặc trưng thủ công.
-
-\subsubsection{Dò tham số bằng grid search}
 
 Mọi mô hình được dò tham số bằng \code{GridSearchCV} với 5 fold (Bảng~\ref{tab:grid}).
 
@@ -152,7 +132,7 @@ Mọi mô hình được dò tham số bằng \code{GridSearchCV} với 5 fold (
 	\end{tabularx}
 \end{table}
 
-\subsection{Stacking Ensemble}
+\subsubsection{Stacking Ensemble}
 
 Stacking \cite{wolpert1992} kết hợp dự đoán của nhiều mô hình cơ sở bằng một mô hình meta. Mô hình cơ sở là Ridge, Lasso, ElasticNet, Gradient Boosting và LightGBM với tham số tốt nhất ở Bảng~\ref{tab:grid}; mô hình meta là \code{RidgeCV}, học trọng số kết hợp từ dự đoán ngoài fold (out-of-fold) của các mô hình cơ sở, nên không học trên dự đoán của chính dữ liệu đã huấn luyện. Tầng tiền xử lý và biến đổi Log1p dùng chung cho cả khối. Thời gian huấn luyện khoảng 13 giây.
 
@@ -175,7 +155,7 @@ Stacking \cite{wolpert1992} kết hợp dự đoán của nhiều mô hình cơ 
 
 Mô hình meta dành khoảng 4/5 tổng trọng số cho hai mô hình cây, phù hợp với việc hai mô hình này có CV RMSE thấp nhất. Lasso nhận trọng số âm nhỏ vì dự đoán của nó gần như trùng với Ridge và ElasticNet.
 
-\subsection{Tổng kết}
+\subsubsection{Tổng kết}
 
 \begin{table}[htbp]
 	\centering

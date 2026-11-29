@@ -1,7 +1,7 @@
-\section{LÀM SẠCH, TIỀN XỬ LÝ VÀ TRÍCH XUẤT ĐẶC TRƯNG}
+\subsection{Làm sạch, tiền xử lý và trích xuất đặc trưng}
 \label{sec:tienxuly}
 
-\subsection{Quy ước tính toán}
+\subsubsection{Quy ước tính toán}
 
 \begin{itemize}
 	\item Giá quy về đơn vị \textbf{tỷ VNĐ}. Giá từ 100 trở lên được coi là ghi theo đơn vị triệu và chia cho 1.000; giá theo triệu/m$^2$ được nhân với diện tích; giá ghi bằng USD quy đổi theo tỷ giá 25.000 VNĐ/USD.
@@ -12,7 +12,7 @@
 	\item Mọi bước có tính ngẫu nhiên dùng \code{random_state} cố định để kết quả tái lập được.
 \end{itemize}
 
-\subsection{Làm sạch dữ liệu tin rao}
+\subsubsection{Làm sạch dữ liệu tin rao}
 
 Quá trình làm sạch gồm 19 bước, chia thành bốn nhóm (Bảng~\ref{tab:clean_groups}). Mỗi bước trong notebook đều in kết quả trước và sau xử lý.
 
@@ -71,7 +71,7 @@ Các kỹ thuật chính:
 	\label{fig:cleaning_steps}
 \end{figure}
 
-\subsection{Biến đổi phân phối giá: Log1p và Box-Cox}
+\subsubsection{Biến đổi phân phối giá: Log1p và Box-Cox}
 \label{sec:transform}
 
 Hai phép biến đổi được so sánh:
@@ -109,10 +109,10 @@ Tham số $\lambda$ của Box-Cox \cite{boxcox1964} được ước lượng b�
 
 Box-Cox cho phân phối gần chuẩn nhất nên được chọn sơ bộ. Tuy nhiên hình dạng phân phối chưa phải tiêu chí cuối cùng: mục tiêu là sai số dự báo trên đơn vị tỷ VNĐ. Lựa chọn này được kiểm chứng lại bằng cross-validation ở mục~\ref{sec:target_check}, và kết quả là Log1p được chọn.
 
-\subsection{Đặc trưng vị trí và tiện ích xung quanh}
+\subsubsection{Đặc trưng vị trí và tiện ích xung quanh}
 \label{sec:location}
 
-\subsubsection{Tọa độ và khoảng cách tới trung tâm}
+\paragraph{Tọa độ và khoảng cách tới trung tâm}
 
 Quận/huyện là biến phân loại 39 giá trị, nhiều quận rất ít mẫu. Nhóm gán cho mỗi quận tọa độ tâm (vĩ độ, kinh độ) lấy từ ranh giới hành chính trên OpenStreetMap \cite{osm}, truy vấn qua dịch vụ geocoding Photon, rồi tính khoảng cách tới trung tâm thành phố bằng công thức Haversine với bán kính Trái Đất $R = 6.371$~km:
 \begin{equation}
@@ -129,7 +129,7 @@ Giá/m$^2$ giảm khi xa trung tâm ở cả hai thành phố (Hình~\ref{fig:di
 	\label{fig:distance}
 \end{figure}
 
-\subsubsection{Tiện ích xung quanh}
+\paragraph{Tiện ích xung quanh}
 
 Tin rao chỉ có tiện ích bên trong nhà. Để đáp ứng yêu cầu định giá theo tiện ích xung quanh, nhóm đếm số tiện ích trong bán kính 2~km quanh tâm mỗi quận từ bản trích xuất OpenStreetMap Việt Nam (Geofabrik, ngày 19/11/2026), theo năm nhóm ở Bảng~\ref{tab:amenities}. Số đếm được lưu cố định trong notebook để không phải tải lại tệp bản đồ khoảng 333~MB.
 
@@ -179,7 +179,7 @@ Cả năm nhóm tiện ích đều tương quan Spearman dương với giá/m$^2
 
 \textbf{Hạn chế:} mọi căn trong cùng quận có cùng khoảng cách và cùng số tiện ích; dữ liệu OpenStreetMap ở ngoại thành chưa đầy đủ; tâm các huyện rộng (Bình Chánh, Củ Chi, Nhà Bè) nằm xa khu dân cư chính nên số đếm thấp.
 
-\subsection{Loại bỏ ngoại lai: IQR và khoảng cách Mahalanobis}
+\subsubsection{Loại bỏ ngoại lai: IQR và khoảng cách Mahalanobis}
 \label{sec:outlier}
 
 Ngoại lai ở đây là các bản ghi có tổ hợp giá, diện tích, số tầng, số phòng bất thường, nhiều khả năng do nhập sai mà bước làm sạch không đối chiếu được. Hai phương pháp được so sánh:
@@ -228,7 +228,7 @@ IQR đánh dấu 126 bản ghi (4,3\%) có giá/m$^2$ ngoài khoảng 34--413 tr
 
 \textbf{Lựa chọn:} loại các bản ghi do IQR đánh dấu. Mahalanobis giả định phân phối chuẩn nhiều chiều, không thỏa với số tầng và số phòng ngủ (biến rời rạc, lệch), và không đánh giá được 13\% bản ghi thiếu một trong bốn biến (chỉ 2.557/2.945 bản ghi đủ biến). Mahalanobis được dùng để kiểm tra chéo. Việc loại ngoại lai thực hiện trước khi chia tập vì đây là loại bản ghi nhập sai, không phải bước học tham số. Sau bước này còn 2.819 bản ghi, độ lệch của giá là 2,12.
 
-\subsection{Tập đặc trưng và pipeline tiền xử lý}
+\subsubsection{Tập đặc trưng và pipeline tiền xử lý}
 \label{sec:pipeline}
 
 Tập dữ liệu cho mô hình (\code{data/processed/features.csv}) gồm 2.819 bản ghi và 22 đặc trưng (Bảng~\ref{tab:features}).

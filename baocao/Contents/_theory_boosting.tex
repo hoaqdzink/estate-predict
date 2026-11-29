@@ -1,0 +1,5 @@
+Gradient Boosting \cite{friedman2001} xây dựng tuần tự $M$ cây hồi quy nhỏ; cây thứ $m$ học phần dư (gradient âm của hàm mất mát) của tổ hợp các cây trước:
+\begin{equation}
+	F_m(x) = F_{m-1}(x) + \eta\, h_m(x),
+\end{equation}
+với $\eta$ là tốc độ học. Tham số \code{subsample} $< 1$ cho mỗi cây học trên một phần mẫu, giảm quá khớp. LightGBM \cite{ke2017} là một cài đặt boosting dựa trên histogram, phát triển cây theo lá (leaf-wise) với giới hạn \code{num_leaves}, nhanh hơn trên dữ liệu lớn. Mô hình cây học được quan hệ phi tuyến và tương tác giữa thuộc tính (ví dụ ảnh hưởng của diện tích phụ thuộc loại nhà) mà không cần tạo đặc trưng thủ công.

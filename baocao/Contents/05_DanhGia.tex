@@ -1,11 +1,11 @@
-\section{ĐÁNH GIÁ MÔ HÌNH VÀ GIẢI THÍCH KẾT QUẢ}
+\subsection{Đánh giá mô hình và giải thích kết quả}
 \label{sec:danhgia}
 
-\subsection{Phương pháp đánh giá}
+\subsubsection{Phương pháp đánh giá}
 
 Các mô hình được đánh giá trên \textbf{tập kiểm thử độc lập} gồm 564 bản ghi, tách ra ở mục~\ref{sec:setup} và chưa dùng trong bất kỳ bước học nào. Bốn chỉ số RMSE, MAE, $R^2$, MAPE được tính trên đơn vị tỷ VNĐ sau khi đảo ngược Log1p. Ngoài chỉ số trên toàn tập, nhóm phân tích sai số theo phân khúc giá, thành phố và loại nhà để kiểm tra ảnh hưởng của mất cân bằng dữ liệu; giải thích mô hình bằng SHAP; và xây dựng khoảng dự báo 95\%.
 
-\subsection{So sánh các mô hình trên tập kiểm thử}
+\subsubsection{So sánh các mô hình trên tập kiểm thử}
 
 \begin{table}[htbp]
 	\centering
@@ -43,7 +43,7 @@ Các mô hình được đánh giá trên \textbf{tập kiểm thử độc lậ
 
 Nhóm không chọn lại mô hình theo tập kiểm thử. Nếu đổi sang Gradient Boosting vì RMSE kiểm thử thấp hơn, tập kiểm thử sẽ trở thành một phần của quá trình chọn mô hình và mất tính độc lập. Stacking được giữ theo tiêu chí đã đặt trước.
 
-\subsection{Giá thực tế và giá dự đoán}
+\subsubsection{Giá thực tế và giá dự đoán}
 
 \begin{figure}[htbp]
 	\centering
@@ -54,7 +54,7 @@ Nhóm không chọn lại mô hình theo tập kiểm thử. Nếu đổi sang G
 
 Các điểm phân bố quanh đường chéo (Hình~\ref{fig:pred_vs_actual}), mô hình nắm được xu hướng chung của giá. Phương sai sai số tăng theo mức giá: sai số tuyệt đối lớn hơn ở các căn đắt, đặc điểm thường gặp của dữ liệu giá và là lý do dùng thang log cho biến mục tiêu và cho khoảng dự báo. Phần dư trung bình 0,112 tỷ, trung vị $-0{,}044$ tỷ; phân phối phần dư lệch phải, tức một số căn giá cao bị dự đoán thấp hơn nhiều so với thực tế.
 
-\subsection{Sai số theo phân khúc giá, thành phố và loại nhà}
+\subsubsection{Sai số theo phân khúc giá, thành phố và loại nhà}
 \label{sec:error_group}
 
 Sai số hệ thống (bias) được tính là trung bình của (thực tế $-$ dự đoán); bias dương nghĩa là mô hình \textbf{dự đoán thấp hơn} thực tế.
@@ -112,7 +112,7 @@ Sai số hệ thống (bias) được tính là trung bình của (thực tế $
 	\item \textbf{Nhà mặt tiền và TP.HCM có sai số lớn hơn:} đây là các nhóm ít mẫu hơn và giá phân tán hơn.
 \end{itemize}
 
-\subsection{Giải thích mô hình bằng SHAP}
+\subsubsection{Giải thích mô hình bằng SHAP}
 
 SHAP \cite{lundberg2017} phân rã mỗi dự đoán thành tổng đóng góp của từng thuộc tính dựa trên giá trị Shapley:
 \begin{equation}
@@ -163,7 +163,7 @@ với $\phi_0$ là giá trị dự đoán trung bình và $\phi_j(x)$ là đóng
 	\item Chỗ đỗ ô tô đóng góp rất ít, một phần có thể do giá trị ``không'' ở cột này thường chỉ có nghĩa là tin rao không đề cập.
 \end{itemize}
 
-\subsection{Khoảng dự báo 95\%}
+\subsubsection{Khoảng dự báo 95\%}
 \label{sec:interval}
 
 Đề tài yêu cầu trả về giá dự báo kèm khoảng 95\%. Khoảng này được xây dựng theo phương pháp \textbf{cross-conformal} \cite{vovk2015, barber2021} trên phần dư ngoài fold:
@@ -206,7 +206,7 @@ Về thuật ngữ, đề tài dùng cụm ``khoảng tin cậy 95\%''. Về m�
 
 Độ phủ 94,1\% trên tập kiểm thử, sát mục tiêu 95\%. Phân khúc trên 15 tỷ có độ phủ thấp hơn (87,8\%), nhất quán với bias dương ở mục~\ref{sec:error_group}: khoảng dùng chung một bộ phân vị cho mọi phân khúc nên chưa đủ rộng cho nhà đắt.
 
-\subsection{Tri thức khai phá được}
+\subsubsection{Tri thức khai phá được}
 
 Bảng~\ref{tab:knowledge} tóm tắt các quy luật về giá rút ra từ 2.819 tin rao, kèm bằng chứng.
 

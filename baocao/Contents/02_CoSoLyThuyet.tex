@@ -1,0 +1,60 @@
+\section{CƠ SỞ LÝ THUYẾT}
+\label{sec:lythuyet}
+
+Chương này trình bày các khái niệm và phương pháp được dùng trong đề tài. Cách áp dụng cụ thể trên dữ liệu được trình bày ở chương~\ref{sec:phuongphap}.
+
+\subsection{Mô hình định giá hedonic}
+
+Mô hình định giá hedonic \cite{rosen1974} xem một bất động sản là tập hợp các thuộc tính, mỗi thuộc tính có một giá ngầm định. Giá của căn nhà là hàm của các thuộc tính đó:
+\begin{equation}
+	P = f(S, A, L) + \varepsilon,
+\end{equation}
+trong đó $S$ là nhóm thuộc tính cấu trúc (diện tích, số tầng, số phòng), $A$ là nhóm khả năng tiếp cận (độ rộng đường, mặt tiền hay trong hẻm), $L$ là nhóm vị trí (khoảng cách tới trung tâm, tiện ích xung quanh), và $\varepsilon$ là phần không giải thích được. Mô hình hedonic truyền thống dùng hồi quy tuyến tính trên giá hoặc $\log$ giá; các mô hình học máy cho phép $f$ là hàm phi tuyến và có tương tác giữa các thuộc tính.
+
+\subsection{Quy trình khai phá tri thức từ dữ liệu}
+
+Quy trình khai phá tri thức từ dữ liệu (KDD) \cite{fayyad1996, han2011} gồm năm giai đoạn: lựa chọn dữ liệu, tiền xử lý (làm sạch, xử lý thiếu và nhiễu), biến đổi (tạo và chọn đặc trưng, đổi thang đo), khai phá (áp dụng thuật toán để tìm mẫu hoặc xây dựng mô hình), và diễn giải, đánh giá kết quả. Tác vụ khai phá trong đề tài là \textbf{hồi quy}: dự đoán một biến mục tiêu liên tục (giá) từ các thuộc tính đầu vào.
+
+\subsection{Biến đổi phân phối của biến mục tiêu}
+
+Giá bất động sản thường lệch phải mạnh: có ít căn giá rất cao kéo dài đuôi phân phối. Biến đổi biến mục tiêu giúp mô hình tuyến tính thỏa giả định sai số có phương sai đồng nhất, và làm sai số tương đối đồng đều hơn giữa các mức giá. Hai phép biến đổi thông dụng là Log1p, $y' = \ln(1+y)$, và Box-Cox \cite{boxcox1964}, $y' = (y^\lambda - 1)/\lambda$ với $\lambda$ ước lượng bằng hợp lý cực đại. Box-Cox linh hoạt hơn nhưng có thêm tham số phải ước lượng từ dữ liệu.
+
+\subsection{Phát hiện ngoại lai}
+
+\textbf{IQR} là phương pháp đơn biến: giá trị ngoài khoảng $[Q_1 - 1{,}5\,IQR;\ Q_3 + 1{,}5\,IQR]$ được coi là ngoại lai, với $IQR = Q_3 - Q_1$. Phương pháp không giả định dạng phân phối.
+
+\textbf{Khoảng cách Mahalanobis} \cite{mahalanobis1936} là phương pháp đa biến, đo độ xa của một điểm so với tâm dữ liệu có tính đến tương quan giữa các biến:
+\begin{equation}
+	D^2 = (x - \mu)^T \Sigma^{-1} (x - \mu).
+\end{equation}
+Khi dữ liệu có phân phối chuẩn nhiều chiều với $p$ biến, $D^2$ tuân theo phân phối $\chi^2(p)$, nên ngưỡng ngoại lai có thể lấy theo phân vị của $\chi^2$.
+
+\subsection{Các mô hình hồi quy}
+
+\subsubsection{Hồi quy tuyến tính có chính quy hóa}
+
+\input{Contents/_theory_linear}
+
+\subsubsection{Boosting cây quyết định}
+
+\input{Contents/_theory_boosting}
+
+\subsubsection{Stacking}
+
+Stacking \cite{wolpert1992} kết hợp nhiều mô hình cơ sở bằng một mô hình meta. Dữ liệu huấn luyện được chia thành $K$ fold; mỗi mô hình cơ sở được huấn luyện trên $K-1$ fold và dự đoán fold còn lại, tạo ra dự đoán ngoài fold (out-of-fold) cho toàn bộ tập huấn luyện. Mô hình meta học cách kết hợp các dự đoán ngoài fold này, nên không bị thiên lệch bởi dự đoán trên chính dữ liệu đã huấn luyện. Stacking có lợi khi các mô hình cơ sở mắc lỗi theo những cách khác nhau.
+
+\subsection{Đánh giá và lựa chọn mô hình}
+
+\textbf{Cross-validation $K$ fold} chia tập huấn luyện thành $K$ phần, lần lượt dùng mỗi phần làm tập kiểm định và lấy trung bình sai số. \textbf{Grid search} thử mọi tổ hợp tham số trong một lưới cho trước và chọn tổ hợp có sai số cross-validation thấp nhất. Mô hình cuối cùng được đánh giá trên một \textbf{tập kiểm thử độc lập}, không tham gia bất kỳ bước chọn lựa nào, để ước lượng sai số trên dữ liệu mới. Các chỉ số dùng trong đề tài là RMSE, MAE, $R^2$ và MAPE (định nghĩa ở mục~\ref{sec:setup}).
+
+\subsection{Giải thích mô hình bằng SHAP}
+
+SHAP \cite{lundberg2017} dựa trên giá trị Shapley của lý thuyết trò chơi hợp tác. Với mỗi dự đoán, đóng góp $\phi_j$ của thuộc tính $j$ là mức thay đổi trung bình của dự đoán khi thêm thuộc tính đó vào, lấy trung bình trên mọi thứ tự thêm thuộc tính. Các đóng góp cộng lại đúng bằng dự đoán:
+\begin{equation}
+	f(x) = \phi_0 + \sum_{j=1}^{p} \phi_j(x),
+\end{equation}
+với $\phi_0$ là dự đoán trung bình. Trung bình $|\phi_j|$ trên nhiều mẫu cho biết độ quan trọng toàn cục của thuộc tính; dấu của $\phi_j$ cho biết chiều ảnh hưởng.
+
+\subsection{Khoảng dự báo bằng conformal prediction}
+
+Conformal prediction \cite{vovk2015, barber2021} xây dựng khoảng dự báo có độ phủ đảm bảo mà không cần giả định dạng phân phối của sai số. Ý tưởng là dùng phần dư của mô hình trên dữ liệu nó chưa thấy để ước lượng phân vị sai số, rồi cộng các phân vị này vào dự đoán. Biến thể cross-conformal dùng phần dư ngoài fold từ cross-validation, nên tận dụng được toàn bộ tập huấn luyện. Khoảng dự báo (prediction interval) chứa giá của \textbf{một căn cụ thể}, khác với khoảng tin cậy (confidence interval) chứa \textbf{giá trung bình} của các căn cùng đặc điểm.

@@ -1,7 +1,7 @@
-\section{ỨNG DỤNG ĐỊNH GIÁ BẤT ĐỘNG SẢN}
+\subsection{Ứng dụng định giá bất động sản}
 \label{sec:ungdung}
 
-\subsection{Kiến trúc}
+\subsubsection{Kiến trúc}
 
 Dự án gồm ba phần dùng chung một mô hình \code{models/learnt.pkl} (Hình~\ref{fig:arch}):
 \begin{itemize}
@@ -36,7 +36,7 @@ Dự án gồm ba phần dùng chung một mô hình \code{models/learnt.pkl} (H
 
 Mã ứng dụng Streamlit được chia thành \code{app/core/} (hàm dùng chung: \code{data.py} nạp dữ liệu và cấu hình, \code{model.py} dự báo và SHAP, \code{ui.py} giao diện) và \code{app/views/} (12 trang). Web Django gồm cấu hình \code{web/estate_web/} và ứng dụng \code{web/valuation/} với dịch vụ dự báo (\code{services.py}), form, giao diện, API và kiểm thử.
 
-\subsection{Ứng dụng Streamlit}
+\subsubsection{Ứng dụng Streamlit}
 
 Ứng dụng có 12 trang, chia nhóm theo các giai đoạn KDD (Bảng~\ref{tab:streamlit}). Mỗi trang trình bày theo mạch \textbf{Ý tưởng $\rightarrow$ Dẫn dắt $\rightarrow$ Phản biện $\rightarrow$ Minh chứng}, mỗi phần nằm trong một khung màu riêng.
 
@@ -84,7 +84,7 @@ Thanh bên có mục cấu hình phân tích: thành phố, ranh giới phân kh
 	\label{fig:screen_streamlit_val}
 \end{figure}
 
-\subsection{Web Django và API}
+\subsubsection{Web Django và API}
 
 Web Django dùng lại \code{learnt.pkl} để cung cấp trang định giá và API (Bảng~\ref{tab:django}). Trang định giá trả về giá dự báo, khoảng dự báo 95\%, giải thích SHAP, dự báo của 5 mô hình con, tiện ích xung quanh và các căn tương tự trong dữ liệu. Thông số có thể truyền trên đường dẫn để chia sẻ kết quả, ví dụ \code{/?city=Hà Nội\&district=Cầu Giấy\&house_type=Nhà mặt tiền\&area_m2=60\&road_width_m=6\&floors=5}.
 
@@ -122,7 +122,7 @@ curl -X POST http://127.0.0.1:8000/api/predict/ \
 \end{lstlisting}
 \noindent (Trong yêu cầu thực tế, tên thành phố, quận và loại nhà viết có dấu, ví dụ \code{"Hà Nội"}, \code{"Cầu Giấy"}, \code{"Nhà trong hẻm"}.)
 
-\subsection{Triển khai}
+\subsubsection{Triển khai}
 
 \begin{itemize}
 	\item \textbf{Streamlit Community Cloud:} repo có sẵn \code{app/requirements.txt} (thư viện cố định phiên bản trùng lúc huấn luyện), \code{packages.txt} (thư viện hệ thống cho LightGBM) và \code{.streamlit/config.toml}. Cần chọn Python 3.14 để các thư viện cài được dạng đóng gói sẵn.
@@ -146,7 +146,7 @@ Các sản phẩm của dự án được công khai tại các địa chỉ tro
 	\end{tabular}
 \end{table}
 
-\subsection{Kiểm thử}
+\subsubsection{Kiểm thử}
 
 Web Django có 10 kiểm thử tự động (\code{python web/manage.py test valuation}), tất cả đều đạt (Bảng~\ref{tab:tests}). Hai kiểm thử quan trọng nhất kiểm tra tính nhất quán với mô hình: dự báo qua API phải trùng với dự báo gọi trực tiếp \code{learnt.pkl}, và tổng giá trị SHAP cộng với giá trị cơ sở phải bằng dự báo.
 

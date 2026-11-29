@@ -1,7 +1,7 @@
-\section{MÔ TẢ DỮ LIỆU VÀ PHÂN TÍCH KHÁM PHÁ}
+\subsection{Mô tả dữ liệu và phân tích khám phá}
 \label{sec:dulieu}
 
-\subsection{Nguồn dữ liệu và các trường}
+\subsubsection{Nguồn dữ liệu và các trường}
 \label{sec:nguondulieu}
 
 Các thuộc tính về đặc điểm nhà và giá được trích từ tập dữ liệu công khai \cite{andrewbui} (tệp \code{src/clean data/full.csv}, phiên bản tháng 01/2022). Theo nhóm tác giả, dữ liệu được thu thập từ alonhadat.com.vn; thời điểm thu thập và giấy phép sử dụng không được công bố. Để thực hành làm sạch, dữ liệu được cố ý thêm 36 loại lỗi. Các cột \code{url}, \code{title}, \code{address}, \code{posted_date}, \code{contact}, \code{scraped_at} được sinh nhân tạo; đường dẫn và số điện thoại là giả lập, không ứng với tin đăng hay cá nhân có thật. Bảng~\ref{tab:fields} mô tả các trường.
@@ -31,7 +31,7 @@ Các thuộc tính về đặc điểm nhà và giá được trích từ tập 
 
 Dữ liệu được đọc với \code{dtype=str} và \code{keep_default_na=False} để giữ nguyên giá trị gốc (ví dụ \code{5ty2}); việc nhận diện giá trị thiếu được thực hiện có kiểm soát ở bước làm sạch.
 
-\subsection{Giá trị thiếu và bất thường}
+\subsubsection{Giá trị thiếu và bất thường}
 
 Dữ liệu thô có các nhóm lỗi chính sau (ví dụ lấy trực tiếp từ dữ liệu):
 \begin{itemize}
@@ -63,7 +63,7 @@ Sau khi gom các ký hiệu thiếu (\code{N/A}, \code{-}, \code{?}, \code{null}
 	\end{tabular}
 \end{table}
 
-\subsection{Phân bố theo thành phố, quận và phân khúc giá}
+\subsubsection{Phân bố theo thành phố, quận và phân khúc giá}
 
 Phân tích mất cân bằng được thực hiện trên tập dữ liệu sạch. Với bài toán hồi quy, nhóm ít mẫu khiến mô hình học kém ở vùng đó, và sai số trung bình trên toàn tập có thể che giấu sai số lớn ở nhóm thiểu số.
 
@@ -113,7 +113,7 @@ Ba phân khúc giá (dưới 5 tỷ, 5--15 tỷ, trên 15 tỷ) được lưu tr
 	\label{fig:price_segments}
 \end{figure}
 
-\subsection{Phân phối giá và tương quan}
+\subsubsection{Phân phối giá và tương quan}
 
 Giá lệch phải mạnh: độ lệch (skewness) 2,26, độ nhọn (kurtosis) 6,11, trung bình 8,62 tỷ lớn hơn trung vị 6,00 tỷ. Q-Q plot cong lên ở đuôi phải (Hình~\ref{fig:price_hist}), chỉ 72 bản ghi có giá trên 30 tỷ.
 
@@ -183,7 +183,7 @@ Hệ số tương quan Pearson với giá (Bảng~\ref{tab:corr}) cho thấy đ�
 	\label{fig:correlation}
 \end{figure}
 
-\subsection{Nhận xét}
+\subsubsection{Nhận xét}
 
 \begin{itemize}
 	\item Thành phố và loại nhà chênh lệch vừa phải, nhưng quận/huyện mất cân bằng rõ: 15 quận có dưới 20 bản ghi. Mã hóa trực tiếp theo quận dễ gây quá khớp ở các quận này.

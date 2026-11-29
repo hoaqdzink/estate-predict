@@ -1,0 +1,7 @@
+Hồi quy tuyến tính tìm vector hệ số $\beta$ cực tiểu tổng bình phương sai số $\lVert y - X\beta \rVert_2^2$. Khi các thuộc tính tương quan, hệ số dễ dao động mạnh; chính quy hóa thêm thành phần phạt vào hàm mục tiêu:
+\begin{align}
+	\text{Ridge \cite{hoerl1970}:}\quad & \min_\beta \lVert y - X\beta \rVert_2^2 + \alpha \lVert \beta \rVert_2^2 \\
+	\text{Lasso \cite{tibshirani1996}:}\quad & \min_\beta \tfrac{1}{2n}\lVert y - X\beta \rVert_2^2 + \alpha \lVert \beta \rVert_1 \\
+	\text{ElasticNet \cite{zou2005}:}\quad & \min_\beta \tfrac{1}{2n}\lVert y - X\beta \rVert_2^2 + \alpha\rho \lVert \beta \rVert_1 + \tfrac{\alpha(1-\rho)}{2}\lVert \beta \rVert_2^2
+\end{align}
+Ridge co hệ số về gần 0, Lasso đưa một số hệ số về đúng 0 (chọn thuộc tính), ElasticNet kết hợp hai loại phạt với tỷ lệ $\rho$ (\code{l1_ratio}). Linear Regression không có tham số, dùng làm mô hình cơ sở.
