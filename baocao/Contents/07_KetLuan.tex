@@ -1,0 +1,47 @@
+\section{KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN}
+\label{sec:ketluan}
+
+\subsection{Kết quả đạt được}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Tóm tắt kết quả đề tài}
+	\label{tab:summary}
+	\begin{tabularx}{\textwidth}{@{}p{4.5cm}X@{}}
+		\toprule
+		\textbf{Nội dung} & \textbf{Kết quả} \\
+		\midrule
+		Dữ liệu & 3.510 dòng thô (36 loại lỗi) $\rightarrow$ 2.945 bản ghi sạch $\rightarrow$ 2.819 bản ghi cho mô hình \\
+		Thuộc tính & 14 thuộc tính sau trích chọn, gồm khoảng cách tới trung tâm và năm nhóm tiện ích xung quanh \\
+		Mô hình được chọn & Stacking (Ridge, Lasso, ElasticNet, Gradient Boosting, LightGBM; meta RidgeCV) \\
+		Tập kiểm thử độc lập & RMSE 3,21 tỷ, MAE 1,98 tỷ, $R^2$ 0,761, MAPE 24,8\% \\
+		So với Linear Regression & RMSE giảm khoảng 7,6\%, MAE giảm khoảng 6,6\% \\
+		Khoảng dự báo 95\% & Độ phủ 94,1\% trên tập kiểm thử \\
+		Thuộc tính quan trọng nhất & Diện tích, độ rộng đường, loại nhà, số tầng, nhóm vị trí \\
+		Sản phẩm & \code{learnt.pkl}, ứng dụng Streamlit 12 trang, web Django với API và 10 kiểm thử \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Mô hình giải thích được khoảng 3/4 biến thiên của giá rao bán, tổng quát hóa ổn định (RMSE kiểm thử sát CV RMSE), và kết quả giải thích được bằng lý thuyết định giá hedonic. Mô hình phù hợp để \textbf{ước lượng sơ bộ} và đưa ra khoảng giá tham khảo.
+
+Các lựa chọn chính đều được phản biện bằng thực nghiệm thay vì chọn theo cảm tính: Log1p thay cho Box-Cox (sai số dự báo thấp hơn dù phân phối kém chuẩn hơn), IQR thay cho Mahalanobis (không đòi hỏi giả định phân phối chuẩn nhiều chiều), không cân bằng lại bằng lấy mẫu (thay bằng chia phân tầng, biến đổi log, gộp quận ít mẫu và đánh giá theo phân khúc), và giữ mô hình chọn theo CV thay vì chọn lại theo tập kiểm thử.
+
+\subsection{Hạn chế}
+
+\begin{itemize}
+	\item \textbf{Dữ liệu:} giá rao bán, không phải giá giao dịch; thu thập trước 01/2022; không có tình trạng pháp lý; vị trí chỉ ở cấp quận/huyện; lỗi trong dữ liệu và các cột \code{url}, \code{title}, \code{contact}\ldots{} được bổ sung nhân tạo.
+	\item \textbf{Mô hình:} sai số tương đối khoảng 25\% còn lớn so với yêu cầu định giá chính xác; mô hình định giá thấp phân khúc trên 15 tỷ (bias khoảng $+3$ tỷ) do ít mẫu.
+	\item \textbf{Khoảng dự báo:} ở phân khúc trên 15 tỷ độ phủ chỉ 87,8\%, thấp hơn danh nghĩa 95\%.
+	\item \textbf{Tiện ích xung quanh:} tính theo tâm quận nên không phân biệt được các căn trong cùng quận và gần như không cải thiện sai số; dữ liệu OpenStreetMap ở ngoại thành chưa đầy đủ.
+\end{itemize}
+
+\subsection{Hướng phát triển}
+
+\begin{itemize}
+	\item Thu thập dữ liệu có tọa độ từng căn và tình trạng pháp lý; khi đó tiện ích xung quanh có thể tính theo từng căn và có giá trị dự báo riêng.
+	\item Khai thác văn bản tiêu đề và mô tả tin rao (hướng nhà, nội thất, ``chính chủ'', ``cần bán gấp'').
+	\item Bổ sung dữ liệu phân khúc giá cao; thử trọng số mẫu hoặc mô hình riêng cho nhà mặt tiền.
+	\item Dùng conformal theo nhóm (phân vị riêng cho từng phân khúc) để khoảng dự báo đạt độ phủ đúng ở mọi phân khúc.
+	\item Cập nhật dữ liệu định kỳ để phản ánh mặt bằng giá hiện tại.
+\end{itemize}

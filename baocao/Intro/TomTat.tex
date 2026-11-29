@@ -1,0 +1,23 @@
+\section*{Tóm tắt}
+{\setlength{\parskip}{0.6em}\setlength{\parindent}{0pt}
+
+Giá nhà ở Hà Nội và TP.HCM chênh lệch rất lớn giữa các khu vực và giữa các căn có đặc điểm khác nhau, trong khi việc định giá hiện nay chủ yếu dựa vào kinh nghiệm của người mua, người bán và môi giới. Đề tài này dùng dữ liệu tin rao bán nhà để trả lời hai câu hỏi: những yếu tố nào thực sự quyết định giá một căn nhà, và có thể ước lượng giá đó từ dữ liệu với độ tin cậy ra sao. Cách tiếp cận dựa trên lý thuyết định giá hedonic, xem giá nhà là tổng giá trị của các thuộc tính cấu thành như quy mô, khả năng tiếp cận, vị trí và tiện ích.
+
+Dữ liệu ban đầu là 3.510 tin rao thô, chứa nhiều lỗi thường gặp khi thu thập từ web: giá ghi bằng chữ, sai đơn vị, lỗi mã hóa tiếng Việt, tin trùng và tin đăng lại. Sau quá trình làm sạch và loại ngoại lai, nhóm thu được 2.819 bản ghi đáng tin cậy. Vì tin rao chỉ ghi vị trí đến cấp quận, nhóm bổ sung khoảng cách tới trung tâm thành phố và số tiện ích xung quanh (trường học, y tế, chợ, công viên, giao thông) lấy từ OpenStreetMap.
+
+Nhóm so sánh bảy mô hình hồi quy, từ hồi quy tuyến tính đến các mô hình boosting và Stacking. Mỗi lựa chọn trong quá trình xây dựng mô hình đều được kiểm chứng bằng thực nghiệm thay vì chọn theo cảm tính. Ví dụ, biến đổi Box-Cox cho phân phối giá đẹp hơn nhưng bị loại vì làm sai số dự báo tăng. Mô hình Stacking được chọn và đạt trên tập kiểm thử độc lập: sai số trung bình khoảng 2 tỷ đồng, giải thích được khoảng 76\% biến thiên của giá, sai số tương đối khoảng 25\%. Mỗi dự báo đi kèm một khoảng giá 95\%; trên tập kiểm thử, khoảng này chứa đúng giá thực tế ở 94,1\% số căn.
+
+Kết quả phân tích cho thấy giá nhà phụ thuộc nhiều nhất vào diện tích, độ rộng đường trước nhà, việc nhà nằm ở mặt tiền hay trong hẻm, số tầng và vị trí. Nhà mặt tiền có giá trung vị cao gấp khoảng 2 đến 2,5 lần nhà trong hẻm, và giá mỗi mét vuông giảm dần khi xa trung tâm. Hạn chế lớn nhất của mô hình là định giá thấp các căn trên 15 tỷ, do phân khúc này có ít dữ liệu.
+
+Mô hình được đưa vào hai sản phẩm có thể dùng trực tiếp, kèm mã nguồn công khai của nhóm:
+\begin{itemize}
+	\item Ứng dụng Streamlit trình bày toàn bộ quá trình phân tích: \url{https://estate-predict.streamlit.app/}
+	\item Trang web định giá kèm API: \url{https://estate-predict.vercel.app/}
+	\item Mã nguồn: \url{https://github.com/hoaqdzink/estate-predict}
+\end{itemize}
+
+}
+\vspace{0.3cm}
+\noindent\textbf{Từ khóa:} khai phá dữ liệu, hồi quy, định giá bất động sản, hedonic pricing, Stacking, SHAP, khoảng dự báo.
+
+\clearpage

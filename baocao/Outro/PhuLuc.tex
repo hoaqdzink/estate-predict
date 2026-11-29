@@ -1,0 +1,62 @@
+\section*{PHỤ LỤC}
+\addcontentsline{toc}{section}{PHỤ LỤC}
+
+\subsection*{A. Cấu trúc thư mục dự án}
+
+Mã nguồn đầy đủ: \url{https://github.com/hoaqdzink/estate-predict}
+
+\begin{lstlisting}[language={}, numbers=none, caption={Cấu trúc thư mục}]
+estate-predict/
+|-- data/
+|   |-- raw/vietnam_housing_dirty.csv   # raw data (3,510 rows)
+|   `-- processed/                      # clean.csv, features.csv
+|-- notebooks/01_cleaning.ipynb         # full KDD pipeline
+|-- models/
+|   |-- learnt.pkl                      # best model (Stacking)
+|   `-- all_models.pkl
+|-- reports/                            # metrics, cv results, figures
+|-- app/                                # Streamlit app
+|   |-- streamlit_app.py
+|   |-- core/                           # data.py, model.py, ui.py
+|   `-- views/                          # 12 pages
+|-- web/                                # Django web + API
+|   |-- manage.py
+|   |-- estate_web/
+|   `-- valuation/
+|-- requirements.txt                    # Django (Vercel)
+`-- requirements-dev.txt                # full local environment
+\end{lstlisting}
+
+\subsection*{B. Hướng dẫn chạy lại kết quả}
+
+\begin{lstlisting}[language=bash, numbers=none, caption={Các lệnh chạy dự án}]
+python3.14 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+brew install libomp            # macOS only, required by LightGBM
+jupyter nbconvert --to notebook --execute notebooks/01_cleaning.ipynb \
+    --inplace --ExecutePreprocessor.timeout=1800
+streamlit run app/streamlit_app.py      # http://localhost:8501
+python web/manage.py runserver          # http://127.0.0.1:8000
+python web/manage.py test valuation     # 10 tests
+\end{lstlisting}
+
+Notebook chạy tất định và mất khoảng 3 phút. Các tệp kết quả được ghi đè mỗi lần chạy; dữ liệu gốc không bị thay đổi.
+
+\subsection*{C. Nội dung notebook}
+
+\begin{table}[H]
+	\centering
+	\caption{Các mục của notebook \code{01_cleaning.ipynb}}
+	\label{tab:notebook}
+	\begin{tabularx}{\textwidth}{@{}p{1.5cm}X@{}}
+		\toprule
+		\textbf{Mục} & \textbf{Nội dung} \\
+		\midrule
+		1--4 & Khai báo thư viện, nạp dữ liệu, làm sạch (19 bước), lưu \code{clean.csv} \\
+		5 & Tiền xử lý: mất cân bằng, phân phối giá, Box-Cox/Log1p, tọa độ, khoảng cách, tiện ích, ngoại lai IQR/Mahalanobis, tạo đặc trưng \\
+		6 & Mô hình hóa: chia phân tầng, pipeline, trích chọn thuộc tính, grid search CV, Stacking, lưu \code{learnt.pkl} \\
+		7 & Đánh giá: chỉ số trên tập kiểm thử, sai số theo nhóm, SHAP, khoảng dự báo 95\%, kết luận \\
+		8 & Lưu kết quả trung gian cho ứng dụng (\code{reports/artifacts.pkl}) \\
+		\bottomrule
+	\end{tabularx}
+\end{table}

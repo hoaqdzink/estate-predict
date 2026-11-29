@@ -1,0 +1,231 @@
+\section{ĐÁNH GIÁ MÔ HÌNH VÀ GIẢI THÍCH KẾT QUẢ}
+\label{sec:danhgia}
+
+\subsection{Phương pháp đánh giá}
+
+Các mô hình được đánh giá trên \textbf{tập kiểm thử độc lập} gồm 564 bản ghi, tách ra ở mục~\ref{sec:setup} và chưa dùng trong bất kỳ bước học nào. Bốn chỉ số RMSE, MAE, $R^2$, MAPE được tính trên đơn vị tỷ VNĐ sau khi đảo ngược Log1p. Ngoài chỉ số trên toàn tập, nhóm phân tích sai số theo phân khúc giá, thành phố và loại nhà để kiểm tra ảnh hưởng của mất cân bằng dữ liệu; giải thích mô hình bằng SHAP; và xây dựng khoảng dự báo 95\%.
+
+\subsection{So sánh các mô hình trên tập kiểm thử}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Kết quả trên tập kiểm thử độc lập (\code{reports/metrics.csv})}
+	\label{tab:test}
+	\begin{tabular}{@{}lrrrrrr@{}}
+		\toprule
+		\textbf{Mô hình} & \textbf{RMSE} & \textbf{MAE} & \textbf{$R^2$} & \textbf{MAPE (\%)} & \textbf{CV RMSE} & \textbf{Chênh lệch (\%)} \\
+		\midrule
+		Gradient Boosting & 3,208 & 1,970 & 0,762 & 25,12 & 3,333 & $-3{,}8$ \\
+		\textbf{Stacking} & \textbf{3,215} & \textbf{1,984} & \textbf{0,761} & \textbf{24,81} & \textbf{3,291} & $-2{,}3$ \\
+		LightGBM & 3,380 & 2,059 & 0,735 & 25,47 & 3,308 & $+2{,}2$ \\
+		Ridge & 3,459 & 2,133 & 0,723 & 26,48 & 3,651 & $-5{,}3$ \\
+		ElasticNet & 3,477 & 2,133 & 0,720 & 26,46 & 3,667 & $-5{,}2$ \\
+		Linear Regression & 3,477 & 2,125 & 0,720 & 26,57 & 3,712 & $-6{,}3$ \\
+		Lasso & 3,484 & 2,148 & 0,719 & 26,58 & 3,669 & $-5{,}0$ \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{model_comparison.png}
+	\caption{So sánh các mô hình trên tập kiểm thử theo bốn chỉ số}
+	\label{fig:model_comparison}
+\end{figure}
+
+\begin{itemize}
+	\item \textbf{Thứ hạng nhóm giữ nguyên giữa cross-validation và kiểm thử:} nhóm cây (RMSE 3,21--3,38 tỷ, $R^2$ 0,74--0,76) tốt hơn nhóm tuyến tính (RMSE 3,46--3,48 tỷ, $R^2$ khoảng 0,72).
+	\item \textbf{Không có dấu hiệu quá khớp:} RMSE kiểm thử chênh so với CV RMSE từ $-6\%$ đến $+2\%$.
+	\item \textbf{Stacking và Gradient Boosting gần như ngang nhau:} Gradient Boosting có RMSE và MAE thấp hơn khoảng 0,01 tỷ, Stacking có MAPE thấp nhất.
+	\item \textbf{So với mô hình cơ sở Linear Regression}, Stacking giảm RMSE khoảng 7,6\% và MAE khoảng 6,6\%.
+	\item MAPE khoảng 25--27\%: trung bình mô hình lệch khoảng một phần tư giá căn nhà.
+\end{itemize}
+
+Nhóm không chọn lại mô hình theo tập kiểm thử. Nếu đổi sang Gradient Boosting vì RMSE kiểm thử thấp hơn, tập kiểm thử sẽ trở thành một phần của quá trình chọn mô hình và mất tính độc lập. Stacking được giữ theo tiêu chí đã đặt trước.
+
+\subsection{Giá thực tế và giá dự đoán}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{pred_vs_actual.png}
+	\caption{Giá thực tế so với giá dự đoán và phần dư (Stacking, tập kiểm thử)}
+	\label{fig:pred_vs_actual}
+\end{figure}
+
+Các điểm phân bố quanh đường chéo (Hình~\ref{fig:pred_vs_actual}), mô hình nắm được xu hướng chung của giá. Phương sai sai số tăng theo mức giá: sai số tuyệt đối lớn hơn ở các căn đắt, đặc điểm thường gặp của dữ liệu giá và là lý do dùng thang log cho biến mục tiêu và cho khoảng dự báo. Phần dư trung bình 0,112 tỷ, trung vị $-0{,}044$ tỷ; phân phối phần dư lệch phải, tức một số căn giá cao bị dự đoán thấp hơn nhiều so với thực tế.
+
+\subsection{Sai số theo phân khúc giá, thành phố và loại nhà}
+\label{sec:error_group}
+
+Sai số hệ thống (bias) được tính là trung bình của (thực tế $-$ dự đoán); bias dương nghĩa là mô hình \textbf{dự đoán thấp hơn} thực tế.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Sai số theo phân khúc giá trên tập kiểm thử}
+	\label{tab:error_segment}
+	\begin{tabular}{@{}llrrrrr@{}}
+		\toprule
+		\textbf{Phân khúc} & \textbf{Mô hình} & \textbf{Số bản ghi} & \textbf{RMSE} & \textbf{MAE} & \textbf{MAPE (\%)} & \textbf{Bias (tỷ)} \\
+		\midrule
+		\multirow{3}{*}{Dưới 5 tỷ} & Stacking & 219 & 1,458 & 0,919 & 26,9 & $-0{,}605$ \\
+		 & LightGBM & 219 & 1,438 & 0,927 & 27,2 & $-0{,}597$ \\
+		 & Ridge & 219 & 1,646 & 1,028 & 30,2 & $-0{,}746$ \\
+		\midrule
+		\multirow{3}{*}{5--15 tỷ} & Stacking & 271 & 2,716 & 1,971 & 23,4 & $-0{,}093$ \\
+		 & LightGBM & 271 & 2,842 & 2,064 & 24,5 & $-0{,}176$ \\
+		 & Ridge & 271 & 2,654 & 1,955 & 23,0 & $0{,}204$ \\
+		\midrule
+		\multirow{3}{*}{Trên 15 tỷ} & Stacking & 74 & 6,742 & 5,184 & 23,6 & $2{,}984$ \\
+		 & LightGBM & 74 & 7,166 & 5,392 & 24,1 & $3{,}263$ \\
+		 & Ridge & 74 & 7,577 & 6,060 & 28,1 & $2{,}726$ \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Sai số của Stacking theo thành phố và loại nhà}
+	\label{tab:error_city}
+	\begin{tabular}{@{}llrrrrr@{}}
+		\toprule
+		\textbf{Nhóm} & \textbf{Giá trị} & \textbf{Số bản ghi} & \textbf{RMSE} & \textbf{MAE} & \textbf{MAPE (\%)} & \textbf{Bias (tỷ)} \\
+		\midrule
+		\multirow{2}{*}{Thành phố} & Hà Nội & 369 & 2,787 & 1,785 & 23,5 & 0,076 \\
+		 & Hồ Chí Minh & 195 & 3,897 & 2,361 & 27,4 & 0,181 \\
+		\midrule
+		\multirow{2}{*}{Loại nhà} & Nhà trong hẻm & 388 & 1,902 & 1,271 & 22,3 & 0,059 \\
+		 & Nhà mặt tiền & 176 & 5,014 & 3,557 & 30,3 & 0,229 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.85\textwidth]{error_by_segment.png}
+	\caption{MAPE theo phân khúc giá của các mô hình}
+	\label{fig:error_segment}
+\end{figure}
+
+\begin{itemize}
+	\item \textbf{Ảnh hưởng của mất cân bằng được xác nhận:} ở phân khúc trên 15 tỷ, sai số tuyệt đối lớn nhất và bias dương rõ (khoảng $+3{,}0$ tỷ với Stacking): mô hình định giá thấp nhà đắt. Ngược lại, phân khúc dưới 5 tỷ có bias âm (định giá cao), tức dự đoán bị kéo về phía giá trung bình.
+	\item \textbf{MAPE khá đồng đều} giữa các phân khúc (khoảng 23--27\%), nhờ biến đổi log và chia tập phân tầng.
+	\item \textbf{Nhà mặt tiền và TP.HCM có sai số lớn hơn:} đây là các nhóm ít mẫu hơn và giá phân tán hơn.
+\end{itemize}
+
+\subsection{Giải thích mô hình bằng SHAP}
+
+SHAP \cite{lundberg2017} phân rã mỗi dự đoán thành tổng đóng góp của từng thuộc tính dựa trên giá trị Shapley:
+\begin{equation}
+	f(x) = \phi_0 + \sum_{j=1}^{p} \phi_j(x),
+\end{equation}
+với $\phi_0$ là giá trị dự đoán trung bình và $\phi_j(x)$ là đóng góp của thuộc tính $j$. Phân tích được thực hiện trên thành phần LightGBM (trọng số lớn nhất trong Stacking), trên thang Log1p. Đóng góp của các cột one-hot được cộng theo thuộc tính gốc.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{subfigure}{0.45\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{shap_importance.png}
+		\caption{Trung bình $|\phi_j|$}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}{0.53\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{shap_beeswarm.png}
+		\caption{Chiều hướng ảnh hưởng}
+	\end{subfigure}
+	\caption{Độ quan trọng và chiều hướng ảnh hưởng của thuộc tính theo SHAP}
+	\label{fig:shap}
+\end{figure}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Trung bình giá trị tuyệt đối SHAP theo thuộc tính (thang Log1p)}
+	\label{tab:shap}
+	\begin{tabular}{@{}lr|lr@{}}
+		\toprule
+		\textbf{Thuộc tính} & \textbf{$\overline{|\phi|}$} & \textbf{Thuộc tính} & \textbf{$\overline{|\phi|}$} \\
+		\midrule
+		\code{area_m2} & 0,2489 & \code{n_transit} & 0,0263 \\
+		\code{road_width_m} & 0,1498 & \code{district} & 0,0179 \\
+		\code{house_type} & 0,0776 & \code{width_m} & 0,0158 \\
+		\code{floors} & 0,0647 & \code{lat} & 0,0156 \\
+		\code{n_markets} & 0,0418 & \code{n_parks} & 0,0089 \\
+		\code{dist_center_km} & 0,0410 & \code{n_health} & 0,0061 \\
+		\code{n_schools} & 0,0330 & \code{has_parking} & 0,0020 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{itemize}
+	\item Thuộc tính đóng góp lớn nhất là \textbf{diện tích, độ rộng đường, loại nhà, số tầng}, tiếp theo là nhóm vị trí (\textbf{số chợ/siêu thị, khoảng cách tới trung tâm, số trường học, số trạm giao thông}). Nhóm thuộc tính dẫn đầu giống với kết quả độ quan trọng hoán vị ở mục~\ref{sec:featsel}, chỉ khác thứ tự giữa số tầng và khoảng cách tới trung tâm.
+	\item Kết quả phù hợp lý thuyết hedonic: giá được quyết định bởi quy mô (diện tích, số tầng), khả năng tiếp cận (độ rộng đường, mặt tiền) và vị trí.
+	\item Diện tích lớn, đường rộng, nhà mặt tiền và khu vực nhiều tiện ích làm \textbf{tăng} giá; khoảng cách tới trung tâm lớn làm \textbf{giảm} giá.
+	\item Chỗ đỗ ô tô đóng góp rất ít, một phần có thể do giá trị ``không'' ở cột này thường chỉ có nghĩa là tin rao không đề cập.
+\end{itemize}
+
+\subsection{Khoảng dự báo 95\%}
+\label{sec:interval}
+
+Đề tài yêu cầu trả về giá dự báo kèm khoảng 95\%. Khoảng này được xây dựng theo phương pháp \textbf{cross-conformal} \cite{vovk2015, barber2021} trên phần dư ngoài fold:
+\begin{enumerate}
+	\item Dự đoán ngoài fold cho tập huấn luyện bằng cross-validation 5 fold: mỗi bản ghi được dự đoán bởi mô hình không huấn luyện trên chính nó.
+	\item Tính phần dư trên thang log: $r_i = \ln(1 + y_i) - \ln(1 + \hat{y}_i)$.
+	\item Lấy phân vị 2,5\% và 97,5\% của phần dư: $q_{lo} = -0{,}5455$, $q_{hi} = 0{,}5117$.
+	\item Với căn mới có giá dự đoán $\hat{y}$, khoảng 95\% là
+	\begin{equation}
+		\left[\, e^{\ln(1+\hat{y}) + q_{lo}} - 1;\ \ e^{\ln(1+\hat{y}) + q_{hi}} - 1 \,\right].
+	\end{equation}
+\end{enumerate}
+Do làm trên thang log, độ rộng khoảng tỷ lệ với mức giá: giá thực tế có thể thấp hơn dự đoán tối đa khoảng 42\% hoặc cao hơn tối đa khoảng 67\%.
+
+Về thuật ngữ, đề tài dùng cụm ``khoảng tin cậy 95\%''. Về mặt thống kê, khoảng chứa giá của \textbf{một căn cụ thể} với xác suất 95\% là \textbf{khoảng dự báo} (prediction interval); khoảng tin cậy (confidence interval) chứa \textbf{giá trung bình} của các căn cùng đặc điểm và hẹp hơn. Ứng dụng dùng khoảng dự báo vì người định giá cần giá của căn đang xét.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Độ phủ của khoảng dự báo 95\% trên tập kiểm thử}
+	\label{tab:interval}
+	\begin{tabular}{@{}lrrr@{}}
+		\toprule
+		\textbf{Phân khúc} & \textbf{Số bản ghi} & \textbf{Độ phủ (\%)} & \textbf{Độ rộng TB (\% giá dự đoán)} \\
+		\midrule
+		Dưới 5 tỷ & 219 & 94,5 & 136,6 \\
+		5--15 tỷ & 271 & 95,6 & 123,7 \\
+		Trên 15 tỷ & 74 & 87,8 & 115,5 \\
+		\midrule
+		\textbf{Toàn bộ} & \textbf{564} & \textbf{94,1} & \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.9\textwidth]{prediction_interval.png}
+	\caption{Khoảng dự báo 95\% trên tập kiểm thử}
+	\label{fig:interval}
+\end{figure}
+
+Độ phủ 94,1\% trên tập kiểm thử, sát mục tiêu 95\%. Phân khúc trên 15 tỷ có độ phủ thấp hơn (87,8\%), nhất quán với bias dương ở mục~\ref{sec:error_group}: khoảng dùng chung một bộ phân vị cho mọi phân khúc nên chưa đủ rộng cho nhà đắt.
+
+\subsection{Tri thức khai phá được}
+
+Bảng~\ref{tab:knowledge} tóm tắt các quy luật về giá rút ra từ 2.819 tin rao, kèm bằng chứng.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các quy luật về giá khai phá được}
+	\label{tab:knowledge}
+	\begin{tabularx}{\textwidth}{@{}cXp{3.6cm}@{}}
+		\toprule
+		\textbf{\#} & \textbf{Quy luật} & \textbf{Bằng chứng} \\
+		\midrule
+		1 & Loại nhà là yếu tố phân hóa giá mạnh: nhà mặt tiền có giá trung vị gấp khoảng 2,5 lần nhà trong hẻm ở Hà Nội, 2,1 lần ở TP.HCM & Giá trung vị theo nhóm; SHAP \\
+		2 & Độ rộng đường trước nhà tương quan với giá mạnh nhất trong các biến số ($r \approx 0{,}6$) & Ma trận tương quan; độ quan trọng hoán vị \\
+		3 & Giá/m$^2$ giảm khi xa trung tâm, rõ ở TP.HCM ($\rho \approx -0{,}54$) hơn ở Hà Nội ($\rho \approx -0{,}21$) & Tương quan Spearman \\
+		4 & Khu vực nhiều tiện ích xung quanh có giá cao hơn, nhưng thông tin này phần lớn trùng với khoảng cách tới trung tâm khi chỉ có dữ liệu cấp quận & Spearman; so sánh mô hình có/không có tiện ích \\
+		5 & Diện tích, độ rộng đường, loại nhà và số tầng quyết định phần lớn giá & SHAP và độ quan trọng hoán vị \\
+		6 & Quan hệ giữa thuộc tính và giá là phi tuyến: mô hình cây vượt nhóm tuyến tính khoảng 9--10\% CV RMSE & So sánh mô hình \\
+		7 & Thị trường lệch về phân khúc thấp và trung bình; nhà trên 15 tỷ là vùng mô hình định giá thấp & Phân tích mất cân bằng; sai số theo phân khúc \\
+		8 & Tiện ích trong nhà (bếp, sân thượng, phòng ăn) gần như không mang thông tin về giá; số phòng ngủ trùng thông tin với diện tích và số tầng & Trích chọn thuộc tính \\
+		\bottomrule
+	\end{tabularx}
+\end{table}

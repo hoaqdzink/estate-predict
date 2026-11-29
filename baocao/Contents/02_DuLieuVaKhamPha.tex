@@ -1,0 +1,211 @@
+\section{MÔ TẢ DỮ LIỆU VÀ PHÂN TÍCH KHÁM PHÁ}
+\label{sec:dulieu}
+
+\subsection{Nguồn dữ liệu và các trường}
+\label{sec:nguondulieu}
+
+Các thuộc tính về đặc điểm nhà và giá được trích từ tập dữ liệu công khai \cite{andrewbui} (tệp \code{src/clean data/full.csv}, phiên bản tháng 01/2022). Theo nhóm tác giả, dữ liệu được thu thập từ alonhadat.com.vn; thời điểm thu thập và giấy phép sử dụng không được công bố. Để thực hành làm sạch, dữ liệu được cố ý thêm 36 loại lỗi. Các cột \code{url}, \code{title}, \code{address}, \code{posted_date}, \code{contact}, \code{scraped_at} được sinh nhân tạo; đường dẫn và số điện thoại là giả lập, không ứng với tin đăng hay cá nhân có thật. Bảng~\ref{tab:fields} mô tả các trường.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các trường của tập dữ liệu thô}
+	\label{tab:fields}
+	\begin{tabularx}{\textwidth}{@{}p{5.3cm}X@{}}
+		\toprule
+		\textbf{Cột} & \textbf{Ý nghĩa} \\
+		\midrule
+		\code{order} & Số thứ tự \\
+		\code{url}, \code{title}, \code{address}, \code{posted_date} & Đường dẫn, tiêu đề, địa chỉ, ngày đăng tin \\
+		\code{contact}, \code{scraped_at} & Liên hệ (đã che số), thời điểm thu thập \\
+		\code{city}, \code{district} & Thành phố, quận/huyện \\
+		\code{house_type} & Loại nhà: Nhà mặt tiền hoặc Nhà trong hẻm \\
+		\code{area_m2} & Diện tích đất (m$^2$) \\
+		\code{width_m}, \code{length_m} & Chiều ngang, chiều dài (m) \\
+		\code{road_width_m} & Độ rộng đường/hẻm trước nhà (m) \\
+		\code{floors}, \code{bedrooms} & Số tầng, số phòng ngủ \\
+		\code{has_dining_room}, \code{has_kitchen}, \code{has_terrace}, \code{has_parking} & Có phòng ăn, nhà bếp, sân thượng, chỗ đỗ ô tô \\
+		\code{price_billion_vnd} & \textbf{Giá rao bán (tỷ VNĐ), biến mục tiêu} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Dữ liệu được đọc với \code{dtype=str} và \code{keep_default_na=False} để giữ nguyên giá trị gốc (ví dụ \code{5ty2}); việc nhận diện giá trị thiếu được thực hiện có kiểm soát ở bước làm sạch.
+
+\subsection{Giá trị thiếu và bất thường}
+
+Dữ liệu thô có các nhóm lỗi chính sau (ví dụ lấy trực tiếp từ dữ liệu):
+\begin{itemize}
+	\item \textbf{Lỗi cấu trúc tệp:} 4 dòng tiêu đề bị lặp giữa tệp, 6 dòng rỗng, 11 dòng lệch cột (thiếu một ô trong nhóm \code{title/address/posted_date}).
+	\item \textbf{Cách viết không thống nhất:} cột \code{city} có 48 cách viết (\code{HN}, \code{Hanoi}, \code{TPHCM}, \code{Sài Gòn}\ldots), \code{district} có 199 cách viết, \code{house_type} có 15 cách viết; 58 dòng bị đổi chỗ thành phố và quận.
+	\item \textbf{Lỗi mã hóa và định dạng:} mojibake (chuỗi UTF-8 bị đọc sai thành Latin-1), thẻ HTML, emoji, số full-width, ô bị Excel tự đổi thành ngày (\code{5-Thg4}).
+	\item \textbf{Số ghi lẫn chữ và đơn vị:} giá \code{5ty2}, \code{4500 triệu}, \code{\$98,000}, \code{120 triệu/m$^2$}; diện tích \code{4.0x12.0}, \code{0.0045 ha}; số tầng \code{1 trệt 3 lầu}, \code{năm tầng}.
+	\item \textbf{Giá trị vô lý:} số âm, 0 hoặc 45 tầng, 99 phòng ngủ, diện tích gõ thừa chữ số 0.
+	\item \textbf{Trùng lặp:} 311 dòng trùng hoàn toàn, 4 tin trùng đường dẫn, 210 tin đăng lại.
+\end{itemize}
+
+Sau khi gom các ký hiệu thiếu (\code{N/A}, \code{-}, \code{?}, \code{null}, \code{Liên hệ}\ldots) về \code{NaN}, các cột thiếu nhiều nhất là \code{length_m} (57\% sau làm sạch) và \code{width_m} (28,7\%). Bảng~\ref{tab:missing} cho số ô còn thiếu trên tập đã làm sạch (2.945 bản ghi). Các giá trị thiếu này không được điền ở giai đoạn làm sạch mà được điền trong pipeline sau khi chia tập, để tránh rò rỉ thông tin từ tập kiểm thử.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Số ô thiếu trên tập dữ liệu sạch (2.945 bản ghi)}
+	\label{tab:missing}
+	\begin{tabular}{@{}lr|lr@{}}
+		\toprule
+		\textbf{Cột} & \textbf{Số ô thiếu} & \textbf{Cột} & \textbf{Số ô thiếu} \\
+		\midrule
+		\code{length_m} & 1.680 & \code{bedrooms} & 188 \\
+		\code{width_m} & 846 & \code{road_width_m} & 161 \\
+		\code{posted_date} & 228 & \code{has_kitchen} & 41 \\
+		\code{floors} & 226 & \code{has_parking} & 38 \\
+		\code{has_terrace} & 34 & \code{has_dining_room} & 25 \\
+		\code{area_m2} & 6 & \code{title} & 8 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsection{Phân bố theo thành phố, quận và phân khúc giá}
+
+Phân tích mất cân bằng được thực hiện trên tập dữ liệu sạch. Với bài toán hồi quy, nhóm ít mẫu khiến mô hình học kém ở vùng đó, và sai số trung bình trên toàn tập có thể che giấu sai số lớn ở nhóm thiểu số.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Phân bố bản ghi theo thành phố, loại nhà và phân khúc giá}
+	\label{tab:imbalance}
+	\begin{tabular}{@{}llrr@{}}
+		\toprule
+		\textbf{Nhóm} & \textbf{Giá trị} & \textbf{Số bản ghi} & \textbf{Tỷ lệ (\%)} \\
+		\midrule
+		\multirow{2}{*}{Thành phố} & Hà Nội & 1.974 & 67,0 \\
+		 & Hồ Chí Minh & 971 & 33,0 \\
+		\midrule
+		\multirow{2}{*}{Loại nhà} & Nhà trong hẻm & 2.024 & 68,7 \\
+		 & Nhà mặt tiền & 921 & 31,3 \\
+		\midrule
+		\multirow{3}{*}{Phân khúc giá} & Dưới 5 tỷ & 1.152 & 39,1 \\
+		 & 5--15 tỷ & 1.364 & 46,3 \\
+		 & Trên 15 tỷ & 429 & 14,6 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.95\textwidth]{imbalance_city_type.png}
+	\caption{Phân bố bản ghi theo thành phố và loại nhà}
+	\label{fig:imb_city}
+\end{figure}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.8\textwidth]{district_counts.png}
+	\caption{Số bản ghi theo quận/huyện}
+	\label{fig:district_counts}
+\end{figure}
+
+Dữ liệu có 39 quận/huyện. Đống Đa nhiều mẫu nhất (276 bản ghi), Gia Lâm và Đông Anh chỉ có 1 bản ghi. 15 quận/huyện có dưới 20 bản ghi, tổng cộng 130 bản ghi (4,4\%), gồm các huyện ngoại thành và một số quận ít tin rao (Hoàn Kiếm, Quận 2, 4, 5, 6, 8, 9, 11).
+
+Ba phân khúc giá (dưới 5 tỷ, 5--15 tỷ, trên 15 tỷ) được lưu trong biến phụ \code{price_segment}, dùng lại khi chia tập phân tầng và khi đánh giá sai số theo phân khúc. Phân khúc trên 15 tỷ tập trung ở nhà mặt tiền: 37,8\% nhà mặt tiền thuộc phân khúc này, so với 4,0\% nhà trong hẻm.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.85\textwidth]{price_segments.png}
+	\caption{Phân bố bản ghi theo phân khúc giá}
+	\label{fig:price_segments}
+\end{figure}
+
+\subsection{Phân phối giá và tương quan}
+
+Giá lệch phải mạnh: độ lệch (skewness) 2,26, độ nhọn (kurtosis) 6,11, trung bình 8,62 tỷ lớn hơn trung vị 6,00 tỷ. Q-Q plot cong lên ở đuôi phải (Hình~\ref{fig:price_hist}), chỉ 72 bản ghi có giá trên 30 tỷ.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{price_hist_qq.png}
+	\caption{Histogram và Q-Q plot của giá rao bán}
+	\label{fig:price_hist}
+\end{figure}
+
+Bảng~\ref{tab:price_group} cho thấy loại nhà phân hóa giá rõ: nhà mặt tiền có giá trung vị gấp khoảng 2,5 lần nhà trong hẻm ở Hà Nội và 2,1 lần ở TP.HCM. Giá trung vị theo quận/huyện dao động từ khoảng 3,6 tỷ (Thanh Trì) tới 25 tỷ (Quận 1).
+
+\begin{table}[htbp]
+	\centering
+	\caption{Giá theo thành phố và loại nhà (tỷ VNĐ)}
+	\label{tab:price_group}
+	\begin{tabular}{@{}llrrr@{}}
+		\toprule
+		\textbf{Thành phố} & \textbf{Loại nhà} & \textbf{Số bản ghi} & \textbf{Trung vị} & \textbf{Trung bình} \\
+		\midrule
+		Hà Nội & Nhà mặt tiền & 553 & 11,5 & 14,29 \\
+		Hà Nội & Nhà trong hẻm & 1.421 & 4,6 & 5,81 \\
+		Hồ Chí Minh & Nhà mặt tiền & 368 & 12,5 & 14,17 \\
+		Hồ Chí Minh & Nhà trong hẻm & 603 & 5,9 & 6,67 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{price_by_group.png}
+	\caption{Phân phối giá theo thành phố và loại nhà}
+	\label{fig:price_by_group}
+\end{figure}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.85\textwidth]{median_price_district.png}
+	\caption{Giá trung vị theo quận/huyện (các quận có từ 20 bản ghi)}
+	\label{fig:median_district}
+\end{figure}
+
+Hệ số tương quan Pearson với giá (Bảng~\ref{tab:corr}) cho thấy độ rộng đường trước nhà tương quan mạnh nhất, tiếp theo là kích thước và diện tích. Số tầng tương quan yếu.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Tương quan Pearson giữa các biến số và giá}
+	\label{tab:corr}
+	\begin{tabular}{@{}lr@{}}
+		\toprule
+		\textbf{Biến} & \textbf{$r$ với giá} \\
+		\midrule
+		\code{road_width_m} & 0,605 \\
+		\code{length_m} & 0,401 \\
+		\code{width_m} & 0,359 \\
+		\code{bedrooms} & 0,341 \\
+		\code{area_m2} & 0,336 \\
+		\code{floors} & 0,175 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.6\textwidth]{correlation.png}
+	\caption{Ma trận tương quan giữa các biến số}
+	\label{fig:correlation}
+\end{figure}
+
+\subsection{Nhận xét}
+
+\begin{itemize}
+	\item Thành phố và loại nhà chênh lệch vừa phải, nhưng quận/huyện mất cân bằng rõ: 15 quận có dưới 20 bản ghi. Mã hóa trực tiếp theo quận dễ gây quá khớp ở các quận này.
+	\item Phân khúc trên 15 tỷ chỉ chiếm khoảng 15\% dữ liệu. Mô hình học chủ yếu từ nhà dưới 15 tỷ nên dễ định giá thấp nhà đắt, và RMSE, $R^2$ trên toàn tập có thể che giấu sai số lớn ở phân khúc này.
+	\item Giá lệch phải mạnh, nên cần biến đổi biến mục tiêu trước khi dùng mô hình tuyến tính.
+	\item Loại nhà, vị trí và độ rộng đường là các yếu tố liên quan nhiều tới giá, phù hợp với lý thuyết hedonic.
+\end{itemize}
+
+Bảng~\ref{tab:imb_actions} tóm tắt hướng xử lý ở các chương sau. Nhóm không cân bằng lại bằng lấy mẫu, vì với hồi quy, nhân bản các căn đắt dễ gây quá khớp.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Vấn đề phát hiện khi khám phá dữ liệu và cách xử lý}
+	\label{tab:imb_actions}
+	\begin{tabularx}{\textwidth}{@{}p{4.2cm}Xc@{}}
+		\toprule
+		\textbf{Vấn đề} & \textbf{Cách xử lý} & \textbf{Mục} \\
+		\midrule
+		Phân phối giá lệch phải & Biến đổi Log1p hoặc Box-Cox & \ref{sec:transform}, \ref{sec:target_check} \\
+		Phân khúc giá cao ít mẫu & Chia tập huấn luyện/kiểm thử phân tầng theo \code{price_segment} & \ref{sec:setup} \\
+		Quận/huyện ít mẫu & Khoảng cách tới trung tâm làm đặc trưng liên tục; gộp quận dưới 10 bản ghi khi mã hóa & \ref{sec:location}, \ref{sec:pipeline} \\
+		Sai số bị che giấu & Đánh giá sai số riêng theo phân khúc, thành phố, loại nhà & \ref{sec:error_group} \\
+		\bottomrule
+	\end{tabularx}
+\end{table}

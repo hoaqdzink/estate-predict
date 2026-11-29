@@ -1,0 +1,222 @@
+\section{MÔ HÌNH HÓA VÀ TINH CHỈNH SIÊU THAM SỐ}
+\label{sec:mohinh}
+
+\subsection{Thiết lập thực nghiệm và chỉ số đánh giá}
+\label{sec:setup}
+
+\begin{itemize}
+	\item \textbf{Chia dữ liệu:} 80\% huấn luyện (2.255 bản ghi), 20\% kiểm thử (564 bản ghi), phân tầng theo \code{price_segment} để phân khúc giá cao có đủ mẫu trong tập kiểm thử. Tỷ lệ ba phân khúc trong hai tập là 38,8\% / 48,0\% / 13,2\% (tập kiểm thử 13,1\% ở phân khúc trên 15 tỷ).
+	\item \textbf{Chống rò rỉ dữ liệu:} tập kiểm thử được tách ngay từ đầu và không dùng trong bất kỳ bước chọn biến đổi, chọn thuộc tính, dò tham số hay chọn mô hình nào.
+	\item \textbf{Cross-validation:} 5 fold cố định trên tập huấn luyện, dùng chung cho mọi mô hình.
+	\item \textbf{Tiêu chí chọn:} RMSE trên đơn vị tỷ VNĐ (sau khi đảo ngược biến đổi).
+	\item \textbf{Môi trường:} Python 3.14, scikit-learn 1.9.1, LightGBM 4.7.0, SHAP 0.54.1, pandas 3.1.1, numpy 2.5.5.
+\end{itemize}
+
+Bốn chỉ số đánh giá, tính trên đơn vị gốc với $y_i$ là giá thực tế, $\hat y_i$ là giá dự đoán:
+\begin{align}
+	\text{RMSE} &= \sqrt{\frac{1}{n}\sum_{i=1}^{n} (y_i - \hat{y}_i)^2}, &
+	\text{MAE} &= \frac{1}{n}\sum_{i=1}^{n} \lvert y_i - \hat{y}_i \rvert, \\
+	R^2 &= 1 - \frac{\sum_i (y_i - \hat{y}_i)^2}{\sum_i (y_i - \bar{y})^2}, &
+	\text{MAPE} &= \frac{100\%}{n}\sum_{i=1}^{n} \left\lvert \frac{y_i - \hat{y}_i}{y_i} \right\rvert.
+\end{align}
+RMSE phạt nặng sai số lớn, MAE là sai số tuyệt đối trung bình, $R^2$ là tỷ lệ biến thiên của giá được mô hình giải thích, MAPE là sai số tương đối.
+
+\subsection{Kiểm chứng biến đổi biến mục tiêu}
+\label{sec:target_check}
+
+Ridge và LightGBM (tham số mặc định) được huấn luyện với từng cách biến đổi và so sánh bằng cross-validation (Bảng~\ref{tab:target_check}).
+
+\begin{table}[htbp]
+	\centering
+	\caption{So sánh cách biến đổi biến mục tiêu bằng cross-validation 5 fold}
+	\label{tab:target_check}
+	\begin{tabular}{@{}lrrrr@{}}
+		\toprule
+		\textbf{Mô hình} & \textbf{CV RMSE} & \textbf{CV MAE} & \textbf{CV $R^2$} & \textbf{Độ lệch chuẩn RMSE} \\
+		\midrule
+		Ridge, Box-Cox & 5,1617 & 2,5380 & 0,3127 & 1,4662 \\
+		LightGBM, Box-Cox & 3,4097 & 1,9496 & 0,7271 & 0,3562 \\
+		Ridge, Log1p & 3,6544 & 2,1711 & 0,6839 & 0,3161 \\
+		LightGBM, Log1p & 3,3813 & 1,9508 & 0,7322 & 0,3535 \\
+		Ridge, không biến đổi & 3,6058 & 2,3822 & 0,6966 & 0,1408 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Box-Cox cho phân phối gần chuẩn nhất nhưng với Ridge lại có sai số lớn nhất và không ổn định giữa các fold. Nguyên nhân là $\hat\lambda \approx -0{,}17$ âm, nên giá trị sau biến đổi bị chặn trên bởi $-1/\lambda \approx 6$; khi mô hình tuyến tính ngoại suy tới gần ngưỡng này, phép biến đổi ngược cho giá rất lớn. LightGBM không ngoại suy nên hai cách cho sai số gần nhau. So với không biến đổi, Ridge với Log1p có RMSE cao hơn một chút (3,65 so với 3,61 tỷ) nhưng MAE thấp hơn rõ (2,17 so với 2,38 tỷ).
+
+\textbf{Kết luận:} chọn Log1p cho mọi mô hình (CV RMSE trung bình của hai mô hình 3,518 so với 4,286 của Box-Cox). Tiêu chí ``phân phối gần chuẩn nhất'' chưa đủ; lựa chọn cuối cùng dựa trên sai số dự báo trên đơn vị gốc.
+
+\subsection{Trích chọn thuộc tính}
+\label{sec:featsel}
+
+Hai phương pháp bổ sung cho nhau được dùng:
+\begin{enumerate}
+	\item \textbf{Lasso} (\code{SelectFromModel}): chuẩn L1 đưa hệ số của cột ít đóng góp về 0. Kết quả giữ 25/51 cột sau mã hóa; các cột bị loại gồm \code{lat}, \code{lon}, \code{n_health}, \code{n_markets}, \code{has_kitchen}, \code{has_terrace}, \code{city} và một số quận.
+	\item \textbf{Độ quan trọng hoán vị} (permutation importance) với LightGBM: xáo trộn từng thuộc tính gốc và đo mức tăng RMSE. Thuộc tính bị loại khi mức tăng không lớn hơn độ lệch chuẩn của chính nó (không phân biệt được với nhiễu).
+\end{enumerate}
+
+\begin{figure}[htbp]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{lasso_coef.png}
+		\caption{Hệ số Lasso}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}{0.49\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{permutation_importance.png}
+		\caption{Độ quan trọng hoán vị (LightGBM)}
+	\end{subfigure}
+	\caption{Trích chọn thuộc tính bằng Lasso và độ quan trọng hoán vị}
+	\label{fig:featsel}
+\end{figure}
+
+Thuộc tính quan trọng nhất theo độ quan trọng hoán vị là diện tích (RMSE tăng 1,94 tỷ khi xáo trộn), độ rộng đường (1,19), loại nhà (0,42), khoảng cách tới trung tâm (0,38), số tầng (0,27) và số chợ/siêu thị (0,20). Tám thuộc tính bị loại: \code{bedrooms}, \code{has_kitchen}, \code{width_length_ratio}, \code{has_terrace}, \code{city}, \code{has_dining_room}, \code{lon}, \code{length_m}. Thông tin của chúng đã có ở thuộc tính khác (ví dụ thành phố đã có trong tọa độ, số phòng ngủ trùng với diện tích và số tầng), còn các tiện ích trong nhà thường bị bỏ trống trong tin rao.
+
+\begin{table}[htbp]
+	\centering
+	\caption{So sánh tập thuộc tính đầy đủ và tập đã chọn; có và không có tiện ích xung quanh}
+	\label{tab:featsel}
+	\begin{tabular}{@{}lrrrr@{}}
+		\toprule
+		\textbf{Mô hình} & \textbf{CV RMSE} & \textbf{CV MAE} & \textbf{CV $R^2$} & \textbf{Độ lệch chuẩn} \\
+		\midrule
+		Ridge, đầy đủ & 3,6544 & 2,1711 & 0,6839 & 0,3161 \\
+		LightGBM, đầy đủ & 3,3813 & 1,9508 & 0,7322 & 0,3535 \\
+		Ridge, đã chọn (14 thuộc tính) & 3,6787 & 2,1867 & 0,6799 & 0,3089 \\
+		LightGBM, đã chọn (14 thuộc tính) & 3,3457 & 1,9416 & 0,7375 & 0,3381 \\
+		\midrule
+		Ridge, không có tiện ích & 3,6575 & 2,1724 & 0,6832 & 0,3284 \\
+		LightGBM, không có tiện ích & 3,3778 & 1,9562 & 0,7323 & 0,3340 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Bỏ các thuộc tính yếu giúp LightGBM giảm CV RMSE (3,381 $\rightarrow$ 3,346 tỷ) trong khi Ridge tăng nhẹ (3,654 $\rightarrow$ 3,679 tỷ); RMSE trung bình hai mô hình giảm từ 3,5179 xuống 3,5122. Nhóm dùng \textbf{tập 14 thuộc tính đã chọn} cho mọi mô hình ở các mục sau.
+
+Thêm năm thuộc tính tiện ích xung quanh gần như không đổi sai số (chênh lệch nhỏ hơn nhiều so với độ lệch chuẩn giữa các fold), vì tiện ích tính ở cấp quận và trùng thông tin với khoảng cách tới trung tâm. Các thuộc tính này vẫn được giữ vì đề tài yêu cầu, có ý nghĩa diễn giải rõ và không làm mô hình kém đi.
+
+\subsection{Mô hình tuyến tính có chính quy hóa}
+
+\subsubsection{Nguyên lý}
+
+Hồi quy tuyến tính tìm vector hệ số $\beta$ cực tiểu tổng bình phương sai số $\lVert y - X\beta \rVert_2^2$. Khi các thuộc tính tương quan, hệ số dễ dao động mạnh; chính quy hóa thêm thành phần phạt vào hàm mục tiêu:
+\begin{align}
+	\text{Ridge \cite{hoerl1970}:}\quad & \min_\beta \lVert y - X\beta \rVert_2^2 + \alpha \lVert \beta \rVert_2^2 \\
+	\text{Lasso \cite{tibshirani1996}:}\quad & \min_\beta \tfrac{1}{2n}\lVert y - X\beta \rVert_2^2 + \alpha \lVert \beta \rVert_1 \\
+	\text{ElasticNet \cite{zou2005}:}\quad & \min_\beta \tfrac{1}{2n}\lVert y - X\beta \rVert_2^2 + \alpha\rho \lVert \beta \rVert_1 + \tfrac{\alpha(1-\rho)}{2}\lVert \beta \rVert_2^2
+\end{align}
+Ridge co hệ số về gần 0, Lasso đưa một số hệ số về đúng 0 (chọn thuộc tính), ElasticNet kết hợp hai loại phạt với tỷ lệ $\rho$ (\code{l1_ratio}). Linear Regression không có tham số, dùng làm mô hình cơ sở.
+
+\subsubsection{Dò tham số}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.75\textwidth]{ridge_alpha.png}
+	\caption{Ảnh hưởng của tham số \code{alpha} tới sai số của Ridge}
+	\label{fig:ridge_alpha}
+\end{figure}
+
+Khi \code{alpha} quá nhỏ, Ridge gần với Linear Regression và sai số kiểm định cao hơn; khi \code{alpha} quá lớn, mô hình bị phạt quá mức (underfitting), sai số trên cả tập huấn luyện và tập kiểm định cùng tăng (Hình~\ref{fig:ridge_alpha}). Giá trị tốt nhất là $\alpha = 30$.
+
+\subsection{Mô hình boosting cây quyết định}
+
+\subsubsection{Nguyên lý}
+
+Gradient Boosting \cite{friedman2001} xây dựng tuần tự $M$ cây hồi quy nhỏ; cây thứ $m$ học phần dư (gradient âm của hàm mất mát) của tổ hợp các cây trước:
+\begin{equation}
+	F_m(x) = F_{m-1}(x) + \eta\, h_m(x),
+\end{equation}
+với $\eta$ là tốc độ học. Tham số \code{subsample} $< 1$ cho mỗi cây học trên một phần mẫu, giảm quá khớp. LightGBM \cite{ke2017} là một cài đặt boosting dựa trên histogram, phát triển cây theo lá (leaf-wise) với giới hạn \code{num_leaves}, nhanh hơn trên dữ liệu lớn. Mô hình cây học được quan hệ phi tuyến và tương tác giữa thuộc tính (ví dụ ảnh hưởng của diện tích phụ thuộc loại nhà) mà không cần tạo đặc trưng thủ công.
+
+\subsubsection{Dò tham số bằng grid search}
+
+Mọi mô hình được dò tham số bằng \code{GridSearchCV} với 5 fold (Bảng~\ref{tab:grid}).
+
+\begin{table}[htbp]
+	\centering
+	\caption{Kết quả grid search cross-validation (\code{reports/best_params.csv})}
+	\label{tab:grid}
+	\begin{tabularx}{\textwidth}{@{}lcrXr@{}}
+		\toprule
+		\textbf{Mô hình} & \textbf{Số tổ hợp} & \textbf{CV RMSE} & \textbf{Tham số tốt nhất} & \textbf{Thời gian (s)} \\
+		\midrule
+		Ridge & 8 & 3,6515 & \code{alpha=30} & 0,2 \\
+		Lasso & 8 & 3,6693 & \code{alpha=0.001} & 0,5 \\
+		ElasticNet & 12 & 3,6668 & \code{alpha=0.001}, \code{l1_ratio=0.5} & 0,6 \\
+		Gradient Boosting & 16 & 3,3332 & \code{learning_rate=0.05}, \code{max_depth=3}, \code{n_estimators=200}, \code{subsample=0.8} & 8,4 \\
+		LightGBM & 16 & 3,3078 & \code{learning_rate=0.03}, \code{min_child_samples=20}, \code{n_estimators=300}, \code{num_leaves=15} & 70,5 \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\subsection{Stacking Ensemble}
+
+Stacking \cite{wolpert1992} kết hợp dự đoán của nhiều mô hình cơ sở bằng một mô hình meta. Mô hình cơ sở là Ridge, Lasso, ElasticNet, Gradient Boosting và LightGBM với tham số tốt nhất ở Bảng~\ref{tab:grid}; mô hình meta là \code{RidgeCV}, học trọng số kết hợp từ dự đoán ngoài fold (out-of-fold) của các mô hình cơ sở, nên không học trên dự đoán của chính dữ liệu đã huấn luyện. Tầng tiền xử lý và biến đổi Log1p dùng chung cho cả khối. Thời gian huấn luyện khoảng 13 giây.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Trọng số của mô hình meta cho từng mô hình cơ sở}
+	\label{tab:stack_weights}
+	\begin{tabular}{@{}lr@{}}
+		\toprule
+		\textbf{Mô hình cơ sở} & \textbf{Trọng số} \\
+		\midrule
+		LightGBM & 0,560 \\
+		Gradient Boosting & 0,240 \\
+		ElasticNet & 0,140 \\
+		Ridge & 0,099 \\
+		Lasso & $-0{,}028$ \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+Mô hình meta dành khoảng 4/5 tổng trọng số cho hai mô hình cây, phù hợp với việc hai mô hình này có CV RMSE thấp nhất. Lasso nhận trọng số âm nhỏ vì dự đoán của nó gần như trùng với Ridge và ElasticNet.
+
+\subsection{Tổng kết}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Kết quả cross-validation 5 fold trên tập huấn luyện (\code{reports/cv_results.csv})}
+	\label{tab:cv}
+	\begin{tabular}{@{}lrrrr@{}}
+		\toprule
+		\textbf{Mô hình} & \textbf{CV RMSE} & \textbf{CV MAE} & \textbf{CV $R^2$} & \textbf{Độ lệch chuẩn RMSE} \\
+		\midrule
+		\textbf{Stacking} & \textbf{3,2914} & \textbf{1,9121} & \textbf{0,7457} & 0,2818 \\
+		LightGBM & 3,3078 & 1,9162 & 0,7434 & 0,3144 \\
+		Gradient Boosting & 3,3332 & 1,9277 & 0,7393 & 0,3126 \\
+		Ridge & 3,6515 & 2,1827 & 0,6855 & 0,2704 \\
+		ElasticNet & 3,6668 & 2,1840 & 0,6824 & 0,2870 \\
+		Lasso & 3,6693 & 2,1887 & 0,6821 & 0,2774 \\
+		Linear Regression & 3,7117 & 2,1958 & 0,6739 & 0,3055 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.85\textwidth]{cv_comparison.png}
+	\caption{So sánh mô hình bằng cross-validation 5 fold trên tập huấn luyện}
+	\label{fig:cv_comparison}
+\end{figure}
+
+\begin{itemize}
+	\item Nhóm mô hình cây (CV RMSE 3,31--3,33 tỷ) thấp hơn khoảng 9--10\% so với nhóm tuyến tính (3,65--3,71 tỷ), cho thấy quan hệ giữa thuộc tính và giá là phi tuyến.
+	\item Ridge, Lasso, ElasticNet chỉ tốt hơn Linear Regression một chút, vì số thuộc tính ít so với số mẫu.
+	\item Stacking có CV RMSE thấp nhất, thấp hơn LightGBM khoảng 0,5\%, nhỏ hơn nhiều so với độ lệch chuẩn giữa các fold (khoảng 0,3 tỷ).
+\end{itemize}
+
+\textbf{Mô hình được chọn:} Stacking, theo tiêu chí đặt trước là CV RMSE thấp nhất. Stacking phức tạp và chậm hơn LightGBM mà chỉ cải thiện ít; LightGBM là phương án thay thế hợp lý nếu cần một mô hình đơn. Mô hình được lưu vào \code{models/learnt.pkl} cùng toàn bộ pipeline, tọa độ quận, mốc trung tâm, tham số khoảng dự báo và kết quả kiểm thử; các mô hình khác được lưu trong \code{models/all_models.pkl}.
+
+\begin{lstlisting}[caption={Nạp và sử dụng mô hình đã lưu}, label={lst:load}]
+import joblib, pandas as pd
+
+L = joblib.load("models/learnt.pkl")
+# keys: model, model_name, features, district_coords, city_center,
+#       target_transform, cv_rmse, trained_on, interval, test_metrics
+X = pd.DataFrame([house])          # one row with L["features"] columns
+price = L["model"].predict(X)[0]   # billion VND
+\end{lstlisting}

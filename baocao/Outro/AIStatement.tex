@@ -1,0 +1,38 @@
+\section*{TUYÊN BỐ SỬ DỤNG CÔNG CỤ AI (AI-USE STATEMENT)}
+\addcontentsline{toc}{section}{TUYÊN BỐ SỬ DỤNG CÔNG CỤ AI}
+
+Nhóm có sử dụng các công cụ AI tạo sinh (generative AI) như một trợ lý trong quá trình thực hiện bài tập lớn. Ở mỗi hạng mục, AI chỉ đưa ra gợi ý hoặc bản nháp; quyết định cuối cùng và việc kiểm chứng do nhóm thực hiện. Bảng dưới liệt kê phạm vi sử dụng và cách nhóm kiểm soát kết quả ở từng hạng mục.
+
+\begin{table}[H]
+	\centering
+	\renewcommand{\arraystretch}{1.25}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Hạng mục} & \textbf{AI hỗ trợ} & \textbf{Nhóm kiểm soát} \\
+		\midrule
+		Tìm nguồn dữ liệu
+		& Gợi ý các tập dữ liệu công khai về giá nhà ở Việt Nam phù hợp với bài toán hồi quy.
+		& Đối chiếu nguồn gốc, phạm vi và các thuộc tính của từng tập; chọn tập dữ liệu sử dụng và ghi rõ hạn chế của nó (giá rao bán, thiếu tình trạng pháp lý, chưa rõ giấy phép). \\
+		\midrule
+		Mã làm sạch và tiền xử lý
+		& Viết mã cho các quy tắc nhóm đã thống nhất, ví dụ hàm đọc giá, diện tích, số tầng từ văn bản tự do.
+		& Kiểm tra kết quả qua bảng trước/sau của từng bước và nhật ký số bản ghi; sửa các trường hợp đọc sai. \\
+		\midrule
+		Khung huấn luyện mô hình
+		& Dựng khung pipeline, grid search cross-validation và mã đánh giá.
+		& Rà soát để bảo đảm tập kiểm thử không tham gia bất kỳ bước học nào; chạy lại notebook để xác nhận kết quả ổn định giữa các lần chạy. \\
+		\midrule
+		Soạn và rà soát báo cáo
+		& Hỗ trợ dựng khung \LaTeX{}, diễn đạt câu chữ, phát hiện lỗi chính tả và lỗi định dạng.
+		& Đọc lại toàn bộ nội dung; đối chiếu từng số liệu, bảng và biểu đồ với kết quả chạy notebook. \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\medskip
+\noindent\textbf{Những việc không giao cho AI.} Số liệu và kết quả thực nghiệm trong báo cáo đều được tạo ra khi chạy notebook \code{notebooks/01_cleaning.ipynb}, không do AI tự sinh; bất kỳ ai chạy lại notebook cũng nhận được cùng kết quả. Các lựa chọn phương pháp (quy tắc làm sạch, cách biến đổi biến mục tiêu, cách loại ngoại lai, tập thuộc tính, tiêu chí chọn mô hình) được nhóm quyết định sau khi so sánh các phương án bằng thực nghiệm, như trình bày ở chương 3 và chương 4.
+
+\medskip
+\noindent\textbf{Trách nhiệm.} Nhóm hiểu rằng nội dung do AI tạo ra có thể sai hoặc không phù hợp với dữ liệu cụ thể của đề tài, nên đã kiểm tra lại trước khi đưa vào sản phẩm. Các thành viên nắm được và có thể giải thích mọi phần mã nguồn cũng như nội dung trong báo cáo, và cùng chịu trách nhiệm về tính chính xác của chúng.
+
+\clearpage

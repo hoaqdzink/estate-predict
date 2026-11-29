@@ -1,0 +1,262 @@
+\section{LÀM SẠCH, TIỀN XỬ LÝ VÀ TRÍCH XUẤT ĐẶC TRƯNG}
+\label{sec:tienxuly}
+
+\subsection{Quy ước tính toán}
+
+\begin{itemize}
+	\item Giá quy về đơn vị \textbf{tỷ VNĐ}. Giá từ 100 trở lên được coi là ghi theo đơn vị triệu và chia cho 1.000; giá theo triệu/m$^2$ được nhân với diện tích; giá ghi bằng USD quy đổi theo tỷ giá 25.000 VNĐ/USD.
+	\item Kích thước quy về mét; giá trị từ 100 trở lên được coi là đơn vị cm. Hẻm xe hơi quy ước rộng 4~m, hẻm ba gác 2,5~m.
+	\item Số tầng: \code{1 trệt n lầu} tính là $n+1$ tầng; tầng lửng và tum không tính thêm; khoảng giá trị lấy cận dưới.
+	\item Miền hợp lệ: giá $(0{,}3;\,200)$ tỷ, diện tích $(10;\,1000)$~m$^2$, ngang $(1;\,50)$~m, dài $(1;\,100)$~m, đường $(0{,}5;\,60)$~m, số tầng $[1;\,15]$, số phòng ngủ $[1;\,20]$. Giá trị ngoài miền được chuyển thành \code{NaN}.
+	\item Mốc trung tâm thành phố: Hồ Hoàn Kiếm (Hà Nội) và chợ Bến Thành (TP.HCM).
+	\item Mọi bước có tính ngẫu nhiên dùng \code{random_state} cố định để kết quả tái lập được.
+\end{itemize}
+
+\subsection{Làm sạch dữ liệu tin rao}
+
+Quá trình làm sạch gồm 19 bước, chia thành bốn nhóm (Bảng~\ref{tab:clean_groups}). Mỗi bước trong notebook đều in kết quả trước và sau xử lý.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các nhóm bước làm sạch dữ liệu}
+	\label{tab:clean_groups}
+	\begin{tabularx}{\textwidth}{@{}p{4.3cm}cX@{}}
+		\toprule
+		\textbf{Nhóm} & \textbf{Bước} & \textbf{Nội dung} \\
+		\midrule
+		Lỗi cấu trúc tệp & 3.1--3.3 & Dòng tiêu đề lặp, dòng rỗng, dòng lệch cột \\
+		Chuẩn hóa và chuyển kiểu & 3.4--3.10 & Văn bản, địa danh, biến phân loại, biến nhị phân, biến số, ngày tháng \\
+		Giá trị bất thường, kiểm tra chéo & 3.11--3.13 & Giá trị ngoài miền hợp lệ, lỗi nhập liệu, đối chiếu với tiêu đề tin \\
+		Trùng lặp và hoàn thiện & 3.14--3.19 & Bản ghi trùng, tin đăng lại, bản ghi thiếu giá, ép kiểu, tổng kết \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Các kỹ thuật chính:
+\begin{itemize}
+	\item \textbf{Dòng lệch cột:} nhận diện khi \code{scraped_at} rỗng còn \code{contact} chứa thời gian; dịch các cột từ \code{city} trở về sau sang phải một vị trí (11 dòng).
+	\item \textbf{Chuẩn hóa văn bản:} sửa lỗi mã hóa, chuẩn hóa Unicode NFKC, bỏ HTML, emoji và cụm quảng cáo (\code{CHÍNH CHỦ}, \code{!!!}), gom ký hiệu thiếu về \code{NaN}.
+	\item \textbf{Địa danh:} \code{city} quy về 2 giá trị, \code{district} quy về 39 quận/huyện bằng danh mục chuẩn và so khớp chuỗi gần đúng (ngưỡng tương đồng 0,8). Quận không thuộc thành phố được sửa từ \code{address} (155 dòng) hoặc \code{title} (15 dòng), ghi nguồn sửa tại cột \code{location_fix}.
+	\item \textbf{Hàm đọc số:} viết riêng cho giá, diện tích, kích thước, số tầng, số phòng ngủ, độ rộng đường và ngày đăng. Ví dụ \code{5ty2}, \code{3 tỷ 400 triệu}, \code{7.500.000.000}, \code{5.20e+09} đều được đọc đúng; 101 giá ghi theo triệu/m$^2$ và 320 giá ghi theo triệu được quy đổi.
+	\item \textbf{Lỗi nhập liệu:} 78 diện tích bị gõ thừa chữ số 0 được phát hiện bằng cách đối chiếu với diện tích trong tiêu đề hoặc tích ngang $\times$ dài (tỷ lệ 8--12 lần thì chia cho 10); 207 dòng có chiều ngang lớn hơn chiều dài được hoán đổi.
+	\item \textbf{Đối chiếu giá với tiêu đề:} 117 giá thiếu được lấy từ tiêu đề (cờ \code{price_from_title}); 262 giá lệch tiêu đề quá 3\% được đánh dấu (cờ \code{title_price_mismatch}) nhưng không sửa, vì không xác định được giá trị đúng.
+	\item \textbf{Tin đăng lại:} hai tin được coi là một căn khi trùng toàn bộ đặc điểm nhà, giá lệch không quá 6\%, và trùng số liên hệ hoặc trùng tiêu đề sau khi bỏ tiền tố (\code{[ĐĂNG LẠI]}, \code{CẦN BÁN GẤP:}). Tin đăng sớm nhất được giữ lại.
+\end{itemize}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Số bản ghi sau từng bước xử lý (\code{reports/cleaning_log.csv})}
+	\label{tab:cleaning_log}
+	\begin{tabular}{@{}lr@{}}
+		\toprule
+		\textbf{Bước} & \textbf{Số dòng} \\
+		\midrule
+		Dữ liệu thô & 3.510 \\
+		Bỏ dòng tiêu đề lặp & 3.506 \\
+		Bỏ dòng rỗng & 3.500 \\
+		Sửa 11 dòng lệch cột & 3.500 \\
+		Bỏ dòng trùng y hệt & 3.189 \\
+		Bỏ tin trùng url & 3.185 \\
+		Bỏ tin đăng lại & 2.975 \\
+		Bỏ dòng không có giá & 2.945 \\
+		Loại ngoại lai (IQR, mục~\ref{sec:outlier}) & 2.819 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.8\textwidth]{cleaning_steps.png}
+	\caption{Số dòng còn lại sau từng bước làm sạch}
+	\label{fig:cleaning_steps}
+\end{figure}
+
+\subsection{Biến đổi phân phối giá: Log1p và Box-Cox}
+\label{sec:transform}
+
+Hai phép biến đổi được so sánh:
+\begin{equation}
+	\text{Log1p: } y' = \ln(1+y), \qquad
+	\text{Box-Cox: } y' =
+	\begin{cases}
+		\dfrac{y^\lambda - 1}{\lambda}, & \lambda \neq 0 \\[2mm]
+		\ln y, & \lambda = 0
+	\end{cases}
+\end{equation}
+Tham số $\lambda$ của Box-Cox \cite{boxcox1964} được ước lượng bằng hợp lý cực đại; phép biến đổi chỉ áp dụng được khi $y > 0$ (thỏa mãn vì giá thấp nhất là 1 tỷ). Tiêu chí so sánh là độ lệch (càng gần 0 càng tốt) và hệ số tương quan $r$ của Q-Q plot (càng gần 1 càng gần phân phối chuẩn).
+
+\begin{table}[htbp]
+	\centering
+	\caption{So sánh phân phối giá trước và sau biến đổi ($\hat\lambda = -0{,}1682$)}
+	\label{tab:transform}
+	\begin{tabular}{@{}lrrr@{}}
+		\toprule
+		\textbf{Phương pháp} & \textbf{Skewness} & \textbf{Kurtosis} & \textbf{$r$ của Q-Q plot} \\
+		\midrule
+		Giá gốc & 2,2610 & 6,1073 & 0,8698 \\
+		Log1p & 0,5725 & $-0{,}0732$ & 0,9863 \\
+		Box-Cox & 0,0077 & $-0{,}1306$ & 0,9973 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{target_transform.png}
+	\caption{Histogram và Q-Q plot của giá gốc, sau Log1p và sau Box-Cox}
+	\label{fig:target_transform}
+\end{figure}
+
+Box-Cox cho phân phối gần chuẩn nhất nên được chọn sơ bộ. Tuy nhiên hình dạng phân phối chưa phải tiêu chí cuối cùng: mục tiêu là sai số dự báo trên đơn vị tỷ VNĐ. Lựa chọn này được kiểm chứng lại bằng cross-validation ở mục~\ref{sec:target_check}, và kết quả là Log1p được chọn.
+
+\subsection{Đặc trưng vị trí và tiện ích xung quanh}
+\label{sec:location}
+
+\subsubsection{Tọa độ và khoảng cách tới trung tâm}
+
+Quận/huyện là biến phân loại 39 giá trị, nhiều quận rất ít mẫu. Nhóm gán cho mỗi quận tọa độ tâm (vĩ độ, kinh độ) lấy từ ranh giới hành chính trên OpenStreetMap \cite{osm}, truy vấn qua dịch vụ geocoding Photon, rồi tính khoảng cách tới trung tâm thành phố bằng công thức Haversine với bán kính Trái Đất $R = 6.371$~km:
+\begin{equation}
+	d = 2R \arcsin\sqrt{\sin^2\frac{\Delta\varphi}{2} + \cos\varphi_1 \cos\varphi_2 \sin^2\frac{\Delta\lambda}{2}}
+\end{equation}
+Tọa độ được lưu cố định trong notebook để chạy không cần mạng. Quận 2 và Quận 9 đã sáp nhập vào TP Thủ Đức từ năm 2021 nên tọa độ là giá trị xấp xỉ tâm quận cũ.
+
+Giá/m$^2$ giảm khi xa trung tâm ở cả hai thành phố (Hình~\ref{fig:distance}): tương quan Spearman $\rho = -0{,}544$ ở TP.HCM và $\rho = -0{,}211$ ở Hà Nội ($p < 0{,}001$). Tương quan yếu hơn ở Hà Nội có thể do thành phố có nhiều khu giá cao không sát trung tâm (Cầu Giấy, Tây Hồ). Giá/m$^2$ chỉ dùng để phân tích, không đưa vào mô hình.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{distance_ppm2.png}
+	\caption{Giá/m$^2$ theo khoảng cách tới trung tâm}
+	\label{fig:distance}
+\end{figure}
+
+\subsubsection{Tiện ích xung quanh}
+
+Tin rao chỉ có tiện ích bên trong nhà. Để đáp ứng yêu cầu định giá theo tiện ích xung quanh, nhóm đếm số tiện ích trong bán kính 2~km quanh tâm mỗi quận từ bản trích xuất OpenStreetMap Việt Nam (Geofabrik, ngày 19/11/2026), theo năm nhóm ở Bảng~\ref{tab:amenities}. Số đếm được lưu cố định trong notebook để không phải tải lại tệp bản đồ khoảng 333~MB.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các nhóm tiện ích xung quanh và thẻ OpenStreetMap tương ứng}
+	\label{tab:amenities}
+	\begin{tabularx}{\textwidth}{@{}p{2.3cm}X@{}}
+		\toprule
+		\textbf{Thuộc tính} & \textbf{Tiện ích (thẻ OpenStreetMap)} \\
+		\midrule
+		\code{n_schools} & Trường mầm non, phổ thông, cao đẳng, đại học (\code{amenity}: kindergarten, school, college, university) \\
+		\code{n_health} & Bệnh viện, phòng khám (\code{amenity}: hospital, clinic, doctors) \\
+		\code{n_markets} & Chợ, siêu thị, trung tâm thương mại, cửa hàng tiện lợi (\code{amenity}: marketplace; \code{shop}: supermarket, mall, department\_store, convenience) \\
+		\code{n_parks} & Công viên (\code{leisure=park}) \\
+		\code{n_transit} & Trạm xe buýt, ga tàu/metro (\code{highway}: bus\_stop; \code{railway}: station, halt) \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Cả năm nhóm tiện ích đều tương quan Spearman dương với giá/m$^2$ ở hai thành phố (Bảng~\ref{tab:amen_corr}). Số tiện ích tương quan chặt với khoảng cách tới trung tâm, nên một phần thông tin đã nằm trong khoảng cách; đóng góp riêng của tiện ích được kiểm chứng ở mục~\ref{sec:featsel}.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Tương quan Spearman giữa đặc trưng vị trí và giá/m$^2$}
+	\label{tab:amen_corr}
+	\begin{tabular}{@{}lrr@{}}
+		\toprule
+		\textbf{Thuộc tính} & \textbf{Hà Nội} & \textbf{Hồ Chí Minh} \\
+		\midrule
+		\code{dist_center_km} & $-0{,}211$ & $-0{,}544$ \\
+		\code{n_schools} & 0,348 & 0,518 \\
+		\code{n_health} & 0,314 & 0,484 \\
+		\code{n_markets} & 0,324 & 0,564 \\
+		\code{n_parks} & 0,222 & 0,259 \\
+		\code{n_transit} & 0,349 & 0,405 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=\textwidth]{amenities_ppm2.png}
+	\caption{Tương quan giữa tiện ích xung quanh và giá/m$^2$}
+	\label{fig:amenities}
+\end{figure}
+
+\textbf{Hạn chế:} mọi căn trong cùng quận có cùng khoảng cách và cùng số tiện ích; dữ liệu OpenStreetMap ở ngoại thành chưa đầy đủ; tâm các huyện rộng (Bình Chánh, Củ Chi, Nhà Bè) nằm xa khu dân cư chính nên số đếm thấp.
+
+\subsection{Loại bỏ ngoại lai: IQR và khoảng cách Mahalanobis}
+\label{sec:outlier}
+
+Ngoại lai ở đây là các bản ghi có tổ hợp giá, diện tích, số tầng, số phòng bất thường, nhiều khả năng do nhập sai mà bước làm sạch không đối chiếu được. Hai phương pháp được so sánh:
+\begin{itemize}
+	\item \textbf{IQR (đơn biến)} trên $\log$(giá/m$^2$), tính riêng từng thành phố, loại bản ghi ngoài khoảng $[Q_1 - 1{,}5\,IQR;\ Q_3 + 1{,}5\,IQR]$. Giá/m$^2$ được lấy logarit vì cũng lệch phải; dùng giá/m$^2$ gốc sẽ đánh dấu nhầm nhiều căn cao cấp hợp lệ.
+	\item \textbf{Mahalanobis (đa biến)} \cite{mahalanobis1936} trên $\log$(diện tích), $\log$(giá/m$^2$), số tầng, số phòng ngủ:
+	\begin{equation}
+		D^2 = (x - \mu)^T \Sigma^{-1} (x - \mu), \qquad \text{ngoại lai khi } D^2 > \chi^2_{0{,}975}(4) = 11{,}14
+	\end{equation}
+\end{itemize}
+
+\begin{table}[htbp]
+	\centering
+	\caption{Đối chiếu bản ghi bị đánh dấu bởi IQR và Mahalanobis}
+	\label{tab:outlier_cross}
+	\begin{tabular}{@{}l|rr|r@{}}
+		\toprule
+		 & \textbf{Mahalanobis: không} & \textbf{Mahalanobis: có} & \textbf{Tổng} \\
+		\midrule
+		IQR: không & 2.715 & 104 & 2.819 \\
+		IQR: có & 75 & 51 & 126 \\
+		\midrule
+		Tổng & 2.790 & 155 & 2.945 \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+	\centering
+	\begin{subfigure}{0.49\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{mahalanobis_dist.png}
+		\caption{Phân phối $D^2$ và ngưỡng $\chi^2$}
+	\end{subfigure}
+	\hfill
+	\begin{subfigure}{0.49\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{outliers_iqr_maha.png}
+		\caption{Bản ghi bị đánh dấu theo hai phương pháp}
+	\end{subfigure}
+	\caption{Phát hiện ngoại lai bằng IQR và Mahalanobis}
+	\label{fig:outliers}
+\end{figure}
+
+IQR đánh dấu 126 bản ghi (4,3\%) có giá/m$^2$ ngoài khoảng 34--413 triệu/m$^2$ (Hà Nội) hoặc 28--470 triệu/m$^2$ (TP.HCM), thường do diện tích gõ thừa số 0 (500--1.000~m$^2$ với giá vài tỷ) hoặc sai giá. Mahalanobis đánh dấu 155 bản ghi nhưng chỉ 51 trùng với IQR; phần lớn bản ghi chỉ Mahalanobis đánh dấu là nhà 9--10 phòng ngủ, nhà 1 tầng giá cao hoặc nhà rất nhỏ, tức tổ hợp hiếm nhưng hợp lý (ví dụ nhà cho thuê phòng).
+
+\textbf{Lựa chọn:} loại các bản ghi do IQR đánh dấu. Mahalanobis giả định phân phối chuẩn nhiều chiều, không thỏa với số tầng và số phòng ngủ (biến rời rạc, lệch), và không đánh giá được 13\% bản ghi thiếu một trong bốn biến (chỉ 2.557/2.945 bản ghi đủ biến). Mahalanobis được dùng để kiểm tra chéo. Việc loại ngoại lai thực hiện trước khi chia tập vì đây là loại bản ghi nhập sai, không phải bước học tham số. Sau bước này còn 2.819 bản ghi, độ lệch của giá là 2,12.
+
+\subsection{Tập đặc trưng và pipeline tiền xử lý}
+\label{sec:pipeline}
+
+Tập dữ liệu cho mô hình (\code{data/processed/features.csv}) gồm 2.819 bản ghi và 22 đặc trưng (Bảng~\ref{tab:features}).
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các đặc trưng đưa vào mô hình}
+	\label{tab:features}
+	\begin{tabularx}{\textwidth}{@{}p{6.2cm}p{1.8cm}X@{}}
+		\toprule
+		\textbf{Đặc trưng} & \textbf{Loại} & \textbf{Ghi chú} \\
+		\midrule
+		\code{area_m2}, \code{width_m}, \code{length_m}, \code{road_width_m}, \code{floors}, \code{bedrooms} & Số & Giữ nguyên, điền thiếu trong pipeline \\
+		\code{width_length_ratio} & Số & Mới: tỷ lệ ngang/dài \\
+		\code{dist_center_km}, \code{lat}, \code{lon} & Số & Mới: vị trí (mục~\ref{sec:location}) \\
+		\code{n_schools}, \code{n_health}, \code{n_markets}, \code{n_parks}, \code{n_transit} & Số & Mới: tiện ích trong bán kính 2~km \\
+		\code{has_dining_room}, \code{has_kitchen}, \code{has_terrace}, \code{has_parking} & Nhị phân & \\
+		\code{city}, \code{district}, \code{house_type} & Phân loại & Mã hóa one-hot \\
+		\code{price_billion_vnd} & Mục tiêu & Biến đổi trong pipeline \\
+		\code{price_segment} & Phụ trợ & Chỉ dùng để chia phân tầng và đánh giá \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Giá/m$^2$ không được đưa vào mô hình vì tính từ giá (rò rỉ biến mục tiêu). Các cột \code{url}, \code{title}, \code{posted_date}, \code{order} và các cờ làm sạch cũng bị loại vì không mô tả đặc điểm căn nhà.
+
+Mỗi mô hình được đặt trong cùng một pipeline của scikit-learn \cite{sklearn} gồm hai tầng. Mọi bước học từ dữ liệu đều nằm trong pipeline nên chỉ học trên tập huấn luyện (hoặc phần huấn luyện của từng fold):
+\begin{enumerate}
+	\item \code{ColumnTransformer}: biến số điền thiếu bằng trung vị rồi chuẩn hóa \code{StandardScaler}; biến nhị phân điền bằng giá trị phổ biến nhất; biến phân loại điền bằng giá trị phổ biến nhất rồi mã hóa one-hot, quận/huyện có dưới 10 bản ghi được gộp thành nhóm \code{infrequent}. Sau tiền xử lý có 51 cột.
+	\item \code{TransformedTargetRegressor}: mô hình học trên giá đã biến đổi, dự đoán được tự động đảo ngược về tỷ VNĐ.
+\end{enumerate}

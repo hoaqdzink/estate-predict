@@ -1,0 +1,14 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build báo cáo PDF",
+      "type": "shell",
+      "command": "latexmk -interaction=nonstopmode main.tex && open build/main.pdf",
+      "options": { "cwd": "${workspaceFolder}/baocao" },
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "silent", "revealProblems": "onProblem", "clear": true },
+      "problemMatcher": []
+    }
+  ]
+}

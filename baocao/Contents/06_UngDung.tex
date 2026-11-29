@@ -1,0 +1,175 @@
+\section{ỨNG DỤNG ĐỊNH GIÁ BẤT ĐỘNG SẢN}
+\label{sec:ungdung}
+
+\subsection{Kiến trúc}
+
+Dự án gồm ba phần dùng chung một mô hình \code{models/learnt.pkl} (Hình~\ref{fig:arch}):
+\begin{itemize}
+	\item \textbf{Notebook} \code{notebooks/01_cleaning.ipynb}: toàn bộ quy trình KDD, tạo ra mọi tệp kết quả (dữ liệu đã xử lý, mô hình, bảng đánh giá, biểu đồ và \code{reports/artifacts.pkl} chứa kết quả trung gian).
+	\item \textbf{Ứng dụng Streamlit} \code{app/streamlit_app.py}: trình bày đề tài và định giá tương tác.
+	\item \textbf{Web Django} \code{web/}: trang định giá và API JSON, không dùng cơ sở dữ liệu.
+\end{itemize}
+
+\begin{figure}[htbp]
+	\centering
+	\begin{tikzpicture}[node distance=0.8cm and 0.8cm,
+		box/.style={draw, rounded corners, fill=blue!8, minimum height=1cm, text width=2.9cm, align=center, font=\footnotesize},
+		file/.style={draw, fill=orange!10, minimum height=0.8cm, text width=2.9cm, align=center, font=\footnotesize},
+		arr/.style={-latex, thick}]
+		\node[file] (raw) {\code{data/raw/}\\\code{vietnam_housing_dirty.csv}};
+		\node[box, right=of raw] (nb) {Notebook\\\code{01_cleaning.ipynb}};
+		\node[file, above right=0.3cm and 0.8cm of nb] (learnt) {\code{models/learnt.pkl}};
+		\node[file, below right=0.3cm and 0.8cm of nb] (art) {\code{features.csv},\\\code{artifacts.pkl}};
+		\node[box, right=0.8cm of learnt] (st) {Streamlit\\(12 trang trình bày)};
+		\node[box, right=0.8cm of art] (dj) {Django\\(trang định giá, API)};
+		\draw[arr] (raw) -- (nb);
+		\draw[arr] (nb) -- (learnt);
+		\draw[arr] (nb) -- (art);
+		\draw[arr] (learnt) -- (st);
+		\draw[arr] (learnt) -- (dj);
+		\draw[arr] (art) -- (st);
+		\draw[arr] (art) -- (dj);
+	\end{tikzpicture}
+	\caption{Kiến trúc dự án}
+	\label{fig:arch}
+\end{figure}
+
+Mã ứng dụng Streamlit được chia thành \code{app/core/} (hàm dùng chung: \code{data.py} nạp dữ liệu và cấu hình, \code{model.py} dự báo và SHAP, \code{ui.py} giao diện) và \code{app/views/} (12 trang). Web Django gồm cấu hình \code{web/estate_web/} và ứng dụng \code{web/valuation/} với dịch vụ dự báo (\code{services.py}), form, giao diện, API và kiểm thử.
+
+\subsection{Ứng dụng Streamlit}
+
+Ứng dụng có 12 trang, chia nhóm theo các giai đoạn KDD (Bảng~\ref{tab:streamlit}). Mỗi trang trình bày theo mạch \textbf{Ý tưởng $\rightarrow$ Dẫn dắt $\rightarrow$ Phản biện $\rightarrow$ Minh chứng}, mỗi phần nằm trong một khung màu riêng.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các trang của ứng dụng Streamlit}
+	\label{tab:streamlit}
+	\begin{tabularx}{\textwidth}{@{}p{3.1cm}p{3.6cm}X@{}}
+		\toprule
+		\textbf{Nhóm} & \textbf{Trang} & \textbf{Nội dung} \\
+		\midrule
+		Giới thiệu & 0. Tổng quan & Thông tin đề tài, kết quả chính, quy trình KDD, đối chiếu yêu cầu \\
+		\midrule
+		\multirow{3}{3.1cm}{Chuẩn bị dữ liệu (KDD 1--3)} & 1. Dữ liệu \& mất cân bằng & Dữ liệu thô, 36 loại lỗi, mô tả thuộc tính, phân tích mất cân bằng \\
+		 & 1b. Ví dụ giải tay & Tính tay trên 12 căn: hồi quy tuyến tính (phương trình chuẩn), $R^2$, RMSE, Ridge, IQR, Haversine; đối chiếu với scikit-learn \\
+		 & 2. Tiền xử lý & Làm sạch trước/sau, Box-Cox/Log1p, vị trí và tiện ích, ngoại lai IQR/Mahalanobis \\
+		\midrule
+		\multirow{3}{3.1cm}{Khai phá dữ liệu (KDD 4)} & 3. Chọn mẫu \& Grid Search & Chia phân tầng, CV 5 fold, Lasso, độ quan trọng hoán vị, lưới tham số \\
+		 & 4. Stacking \& learnt.pkl & Cấu trúc mô hình, trọng số meta, nội dung \code{learnt.pkl}, minh họa từng bước tính \\
+		 & 5. Khoảng dự báo & Cross-conformal, đường hiệu chỉnh độ phủ \\
+		\midrule
+		\multirow{3}{3.1cm}{Diễn giải \& đánh giá (KDD 5)} & 6. So sánh mô hình & Bảng CV và kiểm thử, độ ổn định giữa các fold, so sánh cặp mô hình bằng bootstrap \\
+		 & 7. Đánh giá \& độ tin cậy & Khoảng tin cậy bootstrap của các chỉ số, phần dư, sai số theo nhóm \\
+		 & 8. Giải thích (SHAP) & Đóng góp và chiều hướng ảnh hưởng, quan hệ phi tuyến, giải thích từng căn \\
+		\midrule
+		\multirow{2}{3.1cm}{Tri thức \& ứng dụng} & 9. Định giá trực tuyến & Nhập thông số $\rightarrow$ giá, khoảng dự báo, cách mô hình tính ra giá, căn tương tự \\
+		 & 10. Tri thức \& kết luận & Quy luật về giá, các lựa chọn đã phản biện, hạn chế, hướng phát triển \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Thanh bên có mục cấu hình phân tích: thành phố, ranh giới phân khúc giá, hệ số IQR, mức Mahalanobis, mức khoảng dự báo, số lần bootstrap, hạt giống ngẫu nhiên. Các bảng và biểu đồ liên quan được tính lại ngay từ \code{artifacts.pkl}; mô hình đã huấn luyện không thay đổi.
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{screen_streamlit_overview.png}
+	\caption{Trang tổng quan của ứng dụng Streamlit}
+	\label{fig:screen_streamlit}
+\end{figure}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=\textwidth]{screen_streamlit_valuation.png}
+	\caption{Trang định giá trực tuyến của ứng dụng Streamlit: đóng góp của từng thuộc tính vào giá dự báo (SHAP)}
+	\label{fig:screen_streamlit_val}
+\end{figure}
+
+\subsection{Web Django và API}
+
+Web Django dùng lại \code{learnt.pkl} để cung cấp trang định giá và API (Bảng~\ref{tab:django}). Trang định giá trả về giá dự báo, khoảng dự báo 95\%, giải thích SHAP, dự báo của 5 mô hình con, tiện ích xung quanh và các căn tương tự trong dữ liệu. Thông số có thể truyền trên đường dẫn để chia sẻ kết quả, ví dụ \code{/?city=Hà Nội\&district=Cầu Giấy\&house_type=Nhà mặt tiền\&area_m2=60\&road_width_m=6\&floors=5}.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các địa chỉ của web Django}
+	\label{tab:django}
+	\begin{tabularx}{\textwidth}{@{}p{5.2cm}X@{}}
+		\toprule
+		\textbf{Địa chỉ} & \textbf{Nội dung} \\
+		\midrule
+		\code{/} & Form định giá và kết quả \\
+		\code{/mo-hinh/} & Kết quả so sánh mô hình, trọng số mô hình meta \\
+		\code{/api/} & Tài liệu API \\
+		\code{GET /api/districts/?city=...} & Danh sách quận/huyện của một thành phố \\
+		\code{POST /api/predict/} & Dự báo giá từ JSON; \code{?explain=0} để bỏ phần SHAP \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+	\centering
+	\includegraphics[width=0.9\textwidth]{screen_web_valuation.png}
+	\caption{Trang định giá của web Django: giá dự báo, khoảng dự báo 95\% và giải thích từng thuộc tính}
+	\label{fig:screen_web}
+\end{figure}
+
+Dữ liệu nhập được kiểm tra trước khi dự báo: quận phải thuộc thành phố đã chọn, giá trị nằm trong miền hợp lệ, chiều ngang không lớn hơn chiều dài, ngang $\times$ dài khớp diện tích, và có cảnh báo khi thông số nằm ngoài miền dữ liệu huấn luyện. Ví dụ gọi API:
+
+\begin{lstlisting}[language=bash, caption={Gọi API dự báo giá}, label={lst:api}]
+curl -X POST http://127.0.0.1:8000/api/predict/ \
+  -H "Content-Type: application/json" \
+  -d '{"city": "Ha Noi", "district": "Cau Giay", "house_type": "...",
+       "area_m2": 50, "road_width_m": 3, "floors": 5}'
+\end{lstlisting}
+\noindent (Trong yêu cầu thực tế, tên thành phố, quận và loại nhà viết có dấu, ví dụ \code{"Hà Nội"}, \code{"Cầu Giấy"}, \code{"Nhà trong hẻm"}.)
+
+\subsection{Triển khai}
+
+\begin{itemize}
+	\item \textbf{Streamlit Community Cloud:} repo có sẵn \code{app/requirements.txt} (thư viện cố định phiên bản trùng lúc huấn luyện), \code{packages.txt} (thư viện hệ thống cho LightGBM) và \code{.streamlit/config.toml}. Cần chọn Python 3.14 để các thư viện cài được dạng đóng gói sẵn.
+	\item \textbf{Vercel:} chạy web Django qua \code{web/manage.py}, cài thư viện từ \code{requirements.txt}. Khi triển khai thật cần đặt \code{DJANGO_DEBUG=0}, \code{DJANGO_SECRET_KEY} và \code{DJANGO_ALLOWED_HOSTS}; khóa mặc định chỉ dùng khi phát triển.
+\end{itemize}
+
+Các sản phẩm của dự án được công khai tại các địa chỉ trong Bảng~\ref{tab:links}.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Địa chỉ truy cập sản phẩm của dự án}
+	\label{tab:links}
+	\begin{tabular}{@{}ll@{}}
+		\toprule
+		\textbf{Sản phẩm} & \textbf{Địa chỉ} \\
+		\midrule
+		Ứng dụng Streamlit & \url{https://estate-predict.streamlit.app/} \\
+		Web định giá Django & \url{https://estate-predict.vercel.app/} \\
+		Mã nguồn (GitHub) & \url{https://github.com/hoaqdzink/estate-predict} \\
+		\bottomrule
+	\end{tabular}
+\end{table}
+
+\subsection{Kiểm thử}
+
+Web Django có 10 kiểm thử tự động (\code{python web/manage.py test valuation}), tất cả đều đạt (Bảng~\ref{tab:tests}). Hai kiểm thử quan trọng nhất kiểm tra tính nhất quán với mô hình: dự báo qua API phải trùng với dự báo gọi trực tiếp \code{learnt.pkl}, và tổng giá trị SHAP cộng với giá trị cơ sở phải bằng dự báo.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Các kiểm thử tự động của web Django}
+	\label{tab:tests}
+	\begin{tabularx}{\textwidth}{@{}p{5.6cm}X@{}}
+		\toprule
+		\textbf{Kiểm thử} & \textbf{Nội dung kiểm tra} \\
+		\midrule
+		\code{test_index_get} & Trang định giá mở được \\
+		\code{test_index_post_valid} & Gửi form hợp lệ trả về giá và khoảng dự báo \\
+		\code{test_index_post_district_not_in_city} & Báo lỗi khi quận không thuộc thành phố \\
+		\code{test_index_post_out_of_range} & Báo lỗi khi giá trị ngoài miền hợp lệ \\
+		\code{test_model_and_api_pages} & Trang mô hình và trang tài liệu API mở được \\
+		\code{test_districts} & API danh sách quận/huyện \\
+		\code{test_predict_matches_model} & Dự báo qua API trùng với \code{learnt.pkl} \\
+		\code{test_shap_adds_up} & Tổng SHAP cộng giá trị cơ sở bằng dự báo \\
+		\code{test_predict_without_explanation} & API với \code{explain=0} \\
+		\code{test_predict_errors} & API trả lỗi đúng với dữ liệu sai \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+Notebook cũng có bước tự kiểm tra: sau khi lưu, \code{learnt.pkl} được nạp lại và dự đoán cho một căn mẫu (căn 80~m$^2$ ở Nam Từ Liêm, giá thực tế 8,00 tỷ, dự đoán 6,47 tỷ) để xác nhận tệp dùng được độc lập.
