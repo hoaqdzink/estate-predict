@@ -5,3 +5,13 @@ Chương này trình bày cách thu thập, mô tả và xử lý dữ liệu: n
 
 \input{Contents/02_DuLieuVaKhamPha}
 \input{Contents/03_TienXuLy}
+
+\subsection{Phương pháp trình bày số liệu}
+
+\begin{itemize}
+	\item \textbf{Nguồn số liệu:} mọi số liệu, bảng và biểu đồ được lấy từ kết quả chạy notebook \code{notebooks/01_cleaning.ipynb}. Các bảng kết quả chính lấy từ \code{reports/cleaning_log.csv}, \code{reports/best_params.csv}, \code{reports/cv_results.csv} và \code{reports/metrics.csv}; các biểu đồ đánh giá lấy từ \code{reports/figures/}.
+	\item \textbf{Tái lập:} notebook chạy tất định với \code{random_state} cố định, nên chạy lại cho cùng kết quả.
+	\item \textbf{Đơn vị:} giá tính bằng tỷ VNĐ; giá/m$^2$ tính bằng triệu VNĐ; diện tích bằng m$^2$; kích thước và độ rộng đường bằng mét; khoảng cách bằng km.
+	\item \textbf{Định dạng số:} dùng dấu phẩy cho phần thập phân và dấu chấm phân cách hàng nghìn theo quy ước tiếng Việt (ví dụ 3,21 tỷ; 2.819 bản ghi). Chỉ số sai số làm tròn 3--4 chữ số thập phân trong bảng, 2 chữ số trong lời văn.
+	\item \textbf{Hình thức:} bảng dùng cho số liệu cần so sánh chính xác (kết quả mô hình, số bản ghi); biểu đồ dùng cho phân phối (histogram, Q-Q plot), tương quan (ma trận tương quan, biểu đồ phân tán) và giải thích mô hình (SHAP).
+\end{itemize}

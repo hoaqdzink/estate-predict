@@ -27,6 +27,31 @@ Mô hình giải thích được khoảng 3/4 biến thiên của giá rao bán,
 
 Các lựa chọn chính đều được phản biện bằng thực nghiệm thay vì chọn theo cảm tính: Log1p thay cho Box-Cox (sai số dự báo thấp hơn dù phân phối kém chuẩn hơn), IQR thay cho Mahalanobis (không đòi hỏi giả định phân phối chuẩn nhiều chiều), không cân bằng lại bằng lấy mẫu (thay bằng chia phân tầng, biến đổi log, gộp quận ít mẫu và đánh giá theo phân khúc), và giữ mô hình chọn theo CV thay vì chọn lại theo tập kiểm thử.
 
+\subsection{Đối chiếu với mục tiêu}
+
+\begin{table}[H]
+	\centering
+	\caption{Mức độ hoàn thành các mục tiêu đề ra}
+	\label{tab:objectives}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}Xc@{}}
+		\toprule
+		\textbf{Mục tiêu (mục 1.4)} & \textbf{Kết quả} & \textbf{Mức độ} \\
+		\midrule
+		Làm sạch dữ liệu, xử lý thiếu, nhiễu, trùng lặp, ngoại lai; phân tích mất cân bằng & 3.510 dòng thô $\rightarrow$ 2.945 bản ghi sạch $\rightarrow$ 2.819 bản ghi sau loại ngoại lai; phân tích mất cân bằng theo thành phố, quận, phân khúc giá & Đạt \\
+		\midrule
+		Đặc trưng vị trí, tiện ích xung quanh; biến đổi Log1p/Box-Cox & Tọa độ, khoảng cách tới trung tâm, 5 nhóm tiện ích; chọn Log1p sau kiểm chứng & Đạt \\
+		\midrule
+		Huấn luyện, so sánh Ridge, Lasso, ElasticNet, GBR, LightGBM, Stacking; grid search CV; trích chọn thuộc tính & 7 mô hình; grid search 5 fold; giữ 14 thuộc tính; Stacking có CV RMSE thấp nhất (3,29 tỷ) & Đạt \\
+		\midrule
+		Đánh giá bằng RMSE, MAE, $R^2$, MAPE trên tập kiểm thử; phân tích sai số; SHAP & RMSE 3,21 tỷ, MAE 1,98 tỷ, $R^2$ 0,761, MAPE 24,8\%; sai số theo phân khúc; SHAP & Đạt \\
+		\midrule
+		Lưu \code{learnt.pkl}; ứng dụng định giá kèm khoảng 95\% & \code{learnt.pkl}; Streamlit và web Django; độ phủ 94,1\% & Đạt \\
+		\midrule
+		Định giá dựa trên tình trạng pháp lý & Dữ liệu gốc không có thuộc tính này & Chưa đạt \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
 \subsection{Hạn chế}
 
 \begin{itemize}

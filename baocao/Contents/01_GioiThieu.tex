@@ -11,11 +11,13 @@ Dữ liệu thu thập tự động từ web có nhiều lỗi: số ghi bằng 
 
 \subsection{Tổng quan tài liệu}
 
-Mô hình hedonic của Rosen \cite{rosen1974} là nền tảng lý thuyết của phần lớn nghiên cứu định giá bất động sản. Tổng hợp của Sirmans và cộng sự \cite{sirmans2005} trên hơn 125 nghiên cứu hedonic cho thấy các thuộc tính xuất hiện thường xuyên và có ý nghĩa nhất là diện tích, số phòng, tuổi nhà và vị trí; ảnh hưởng của từng thuộc tính thay đổi đáng kể giữa các thị trường. Các nghiên cứu này chủ yếu dùng hồi quy tuyến tính trên $\log$ giá, có ưu điểm dễ diễn giải nhưng khó biểu diễn quan hệ phi tuyến.
+Lý thuyết định giá hedonic \cite{rosen1974} là cơ sở của đề tài: giá một bất động sản được xem là tổng giá trị ngầm định của các thuộc tính cấu thành nó. Theo hướng này, bài toán định giá trở thành bài toán hồi quy giá theo các thuộc tính của căn nhà, và mức ảnh hưởng của từng thuộc tính được ước lượng từ dữ liệu.
 
-Hướng tiếp cận học máy được áp dụng rộng rãi trong khoảng mười năm gần đây. Limsombunchai \cite{limsombunchai2004} so sánh mô hình hedonic với mạng nơ-ron và cho thấy mạng nơ-ron dự báo tốt hơn trên dữ liệu nhà ở New Zealand. Park và Bae \cite{park2015} dùng cây quyết định, Naive Bayes và AdaBoost để dự báo xu hướng giá nhà tại Fairfax County (Mỹ). Ho và cộng sự \cite{ho2021} so sánh SVM, Random Forest và Gradient Boosting trên khoảng 40.000 giao dịch tại Hồng Kông, kết luận các mô hình ensemble cây cho sai số thấp nhất. Truong và cộng sự \cite{truong2020} áp dụng Random Forest, XGBoost, LightGBM và Stacking trên dữ liệu Bắc Kinh, cho thấy Stacking đạt độ chính xác cao nhất nhưng đòi hỏi tính toán nhiều hơn. Tập dữ liệu Ames \cite{decock2011} trở thành chuẩn so sánh phổ biến cho bài toán này.
+Dữ liệu của đề tài kế thừa tập dữ liệu công khai của nhóm AndrewBui-AI-CS \cite{andrewbui} (tệp \code{src/clean data/full.csv}, phiên bản tháng 01/2022). Theo mô tả của nhóm tác giả, dữ liệu được thu thập từ alonhadat.com.vn. So với tập dữ liệu gốc, đề tài bổ sung ba phần: quy trình làm sạch có kiểm soát trên dữ liệu có lỗi (mục~\ref{sec:tienxuly}), đặc trưng vị trí và tiện ích xung quanh từ OpenStreetMap \cite{osm}, và phần đánh giá gồm giải thích mô hình bằng SHAP \cite{lundberg2017} cùng khoảng dự báo có độ phủ được kiểm chứng.
 
-Tại Việt Nam, dữ liệu công khai còn ít và chủ yếu thu thập từ các trang rao vặt, chất lượng không đồng đều. Nhóm tác giả của tập dữ liệu gốc \cite{andrewbui} thu thập tin rao từ alonhadat.com.vn và xây dựng mô hình hồi quy cơ bản. Từ các nghiên cứu trên, đề tài kế thừa ba điểm: dùng khung hedonic để chọn và diễn giải thuộc tính; so sánh mô hình tuyến tính với mô hình ensemble cây và Stacking; và bổ sung phần còn ít được chú ý trong các nghiên cứu dùng dữ liệu tin rao là quy trình làm sạch có kiểm soát, giải thích mô hình bằng SHAP và khoảng dự báo có độ phủ được kiểm chứng.
+\subsection{Mục đích nghiên cứu}
+
+Ước lượng giá trị chuyển nhượng bất động sản dựa trên diện tích, vị trí, tiện ích xung quanh và đặc điểm căn nhà, đồng thời tìm ra các yếu tố quyết định giá, để hỗ trợ việc định giá sơ bộ nhà ở tại Hà Nội và TP.HCM.
 
 \subsection{Mục tiêu đề tài}
 
